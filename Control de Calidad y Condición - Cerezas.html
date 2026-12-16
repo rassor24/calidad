@@ -1,0 +1,2784 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Control Calidad Cerezas • iOS Packing</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        html, body {
+            max-width: 100vw;
+            overflow-x: hidden;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            overscroll-behavior-y: none;
+        }
+        .pt-safe {
+            padding-top: max(0.65rem, var(--safe-top));
+        }
+        .pb-safe {
+            padding-bottom: max(0.5rem, var(--safe-bottom));
+        }
+        .main-bottom-space {
+            padding-bottom: calc(5.5rem + var(--safe-bottom));
+        }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        .touch-btn {
+            user-select: none;
+            touch-action: manipulation;
+        }
+        /* Scrollbar oculta para selector horizontal de recibidores */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Toast Notifications (Sobre la barra inferior en iPhone) -->
+    <div id="toast-container" class="fixed left-3 right-3 sm:left-auto sm:right-5 sm:w-96 z-50 flex flex-col gap-2 pointer-events-none" style="bottom: calc(5rem + var(--safe-bottom));"></div>
+
+    <!-- Modal de Confirmación Personalizado -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-3 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 pb-safe">
+            <div class="flex items-center gap-3 text-amber-600 dark:text-amber-400 mb-2.5">
+                <div class="p-2 rounded-xl bg-amber-100 dark:bg-amber-950/60">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">Confirmar acción</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 dark:text-slate-300 text-xs sm:text-sm leading-relaxed mb-5">¿Está seguro de realizar esta acción?</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="confirm-cancel-btn" class="py-3 px-4 rounded-2xl font-bold text-sm text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 active:scale-95 transition">Cancelar</button>
+                <button id="confirm-ok-btn" class="py-3 px-4 rounded-2xl font-bold text-sm text-white bg-rose-600 active:scale-95 transition shadow-md shadow-rose-600/20">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Comparador Multi-Estándar -->
+    <div id="compare-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 max-h-[88vh] flex flex-col pb-safe">
+            <div class="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-3 sm:hidden"></div>
+            <div class="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Simulación en Tiempo Real</span>
+                    <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Comparar 4 Estándares</h3>
+                </div>
+                <button onclick="closeCompareModal()" class="p-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2.5 mb-3">
+                Evalúa los frutos ingresados actualmente bajo los 4 recibidores (mapeando defectos equivalentes entre GP y XSUR).
+            </p>
+            <div id="compare-results-list" class="overflow-y-auto space-y-2.5 flex-1 pr-0.5">
+                <!-- Tarjetas de comparación inyectadas por JS -->
+            </div>
+            <div class="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="closeCompareModal()" class="w-full py-3 rounded-2xl font-bold text-sm text-white bg-slate-900 dark:bg-slate-700 active:scale-95 transition">Cerrar Comparador</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalle de Inspección -->
+    <div id="detail-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl max-w-2xl w-full p-5 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col pb-safe">
+            <div class="w-10 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-3 sm:hidden"></div>
+            <div class="flex justify-between items-start pb-3 border-b border-slate-100 dark:border-slate-800 gap-2">
+                <div>
+                    <span id="detail-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider mb-1"></span>
+                    <h3 id="detail-title" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight">Detalle de Inspección</h3>
+                </div>
+                <button onclick="closeDetailModal()" class="p-2 text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-xl shrink-0">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="detail-content" class="overflow-y-auto py-3 space-y-3 text-xs sm:text-sm flex-1">
+                <!-- Contenido inyectado dinámicamente -->
+            </div>
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-3 gap-2">
+                <button onclick="copySavedInspectionWhatsApp()" class="py-2.5 px-2 rounded-xl font-bold text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    <i data-lucide="share-2" class="w-4 h-4"></i> WhatsApp
+                </button>
+                <button onclick="loadInspectionIntoForm()" class="py-2.5 px-2 rounded-xl font-bold text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i> Editar
+                </button>
+                <button onclick="closeDetailModal()" class="py-2.5 px-2 rounded-xl font-bold text-xs text-white bg-slate-800 dark:bg-slate-700 active:scale-95 transition">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEADER COMPACTO STICKY (Optimizado iPhone 13 390px + Safe Area Top) -->
+    <header class="bg-gradient-to-r from-rose-950 via-rose-900 to-red-950 text-white shadow-md sticky top-0 z-30 pt-safe">
+        <div class="max-w-4xl mx-auto px-3.5 pb-2.5 space-y-2">
+            <!-- Fila 1: Marca + Controles Rápidos (Tema & Sonido) -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="bg-white/15 p-1.5 rounded-xl shrink-0">
+                        <svg class="w-5 h-5 text-rose-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"/>
+                            <path d="M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"/>
+                            <path d="M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"/>
+                            <path d="M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"/>
+                        </svg>
+                    </div>
+                    <div class="truncate">
+                        <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-none truncate">Control Calidad Cerezas</h1>
+                        <p class="text-[10px] text-rose-200/90 font-medium mt-0.5 truncate" id="header-subtitle">Muestreo Packing • <span id="header-salida-badge" class="font-bold text-white">Sin salida</span></p>
+                    </div>
+                </div>
+
+                <!-- Botones Utilidad: Comparar, Sonido/Vibración, Modo Oscuro -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openCompareModal()" title="Comparar los 4 estándares" class="h-9 px-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center gap-1 text-[11px] font-bold text-white border border-white/15 touch-btn">
+                <!-- Botones Utilidad: Comparar y Sonido/Vibración (Modo Oscuro Permanente) -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openCompareModal()" title="Comparar los 4 estándares" class="h-9 px-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center gap-1 text-[11px] font-bold text-white border border-white/15 touch-btn">
+                        <i data-lucide="scale" class="w-3.5 h-3.5 text-amber-300"></i>
+                        <span>Comparar</span>
+                    </button>
+                    <button type="button" onclick="toggleSound()" id="btn-sound-toggle" title="Sonido y Vibración" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center text-white border border-white/15 touch-btn">
+                        <i id="icon-sound" data-lucide="volume-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fila 2: Selector de 4 Recibidores (4 columnas iguales en 390px) -->
+            <div class="grid grid-cols-4 gap-1 bg-black/30 p-1 rounded-xl border border-white/10" role="tablist">
+                <button type="button" onclick="setStandard('GREENTREE')" id="tab-GREENTREE" class="py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition-all text-center truncate bg-white text-rose-950 shadow-sm touch-btn">
+                    GREENTREE
+                </button>
+                <button type="button" onclick="setStandard('PENGUIN')" id="tab-PENGUIN" class="py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition-all text-center truncate text-rose-200 hover:text-white touch-btn">
+                    PENGUIN
+                </button>
+                <button type="button" onclick="setStandard('XSUR_2_5')" id="tab-XSUR_2_5" class="py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition-all text-center truncate text-rose-200 hover:text-white touch-btn">
+                    XSUR 2,5k
+                </button>
+                <button type="button" onclick="setStandard('XSUR_5')" id="tab-XSUR_5" class="py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition-all text-center truncate text-rose-200 hover:text-white touch-btn">
+                    XSUR 5k
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- BARRA KPI EN VIVO (Visible siempre en pestaña Inspección) -->
+    <div id="live-kpi-bar" class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm sticky z-20 transition-colors" style="top: calc(5.35rem + var(--safe-top));">
+        <div class="max-w-4xl mx-auto px-3.5 py-2 space-y-1.5">
+            <!-- Fila KPI Principal: Veredicto + Condición + Calidad + (Total XSUR) -->
+            <div id="kpi-cards-row" class="grid grid-cols-3 gap-1.5">
+                <!-- Veredicto -->
+                <div id="overall-status-box" class="rounded-xl px-2.5 py-1.5 border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-between">
+                    <div class="min-w-0">
+                        <span class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block leading-none">Lote</span>
+                        <span id="overall-status-text" class="text-xs sm:text-sm font-black text-emerald-800 dark:text-emerald-300 tracking-tight block mt-0.5 truncate">APROBADO</span>
+                    </div>
+                    <div id="overall-status-icon" class="text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    </div>
+                </div>
+
+                <!-- Condición -->
+                <div id="summary-condicion-box" class="rounded-xl px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 flex flex-col justify-center">
+                    <div class="flex justify-between items-center text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+                        <span>Condición</span>
+                        <span>≤<span id="max-condicion-display">7</span>%</span>
+                    </div>
+                    <div class="flex items-baseline justify-between mt-0.5">
+                        <span id="total-condicion-pct" class="font-mono text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-none">0.0%</span>
+                        <span id="total-condicion-fruits" class="text-[10px] font-semibold text-slate-400">0 fr</span>
+                    </div>
+                </div>
+
+                <!-- Calidad -->
+                <div id="summary-calidad-box" class="rounded-xl px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 flex flex-col justify-center">
+                    <div class="flex justify-between items-center text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+                        <span>Calidad</span>
+                        <span>≤<span id="max-calidad-display">10</span>%</span>
+                    </div>
+                    <div class="flex items-baseline justify-between mt-0.5">
+                        <span id="total-calidad-pct" class="font-mono text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-none">0.0%</span>
+                        <span id="total-calidad-fruits" class="text-[10px] font-semibold text-slate-400">0 fr</span>
+                    </div>
+                </div>
+
+                <!-- Total Cal+Cond (Solo XSUR, 4ta columna en móviles) -->
+                <div id="summary-total-xsur-box" class="hidden rounded-xl px-2 py-1.5 border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/60 flex-col justify-center">
+                    <div class="flex justify-between items-center text-[9px] font-bold text-indigo-700 dark:text-indigo-300 uppercase">
+                        <span>Tot. C+C</span>
+                        <span>≤12%</span>
+                    </div>
+                    <div class="flex items-baseline justify-between mt-0.5">
+                        <span id="total-xsur-pct" class="font-mono text-sm sm:text-base font-extrabold text-indigo-950 dark:text-indigo-200 leading-none">0.0%</span>
+                        <span id="total-xsur-fruits" class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">0 fr</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub-barra: Motivo de rechazo (si existe) + Muestra rápida (50 / 100 / Manual) -->
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span id="overall-status-reason" class="hidden text-[10px] font-bold text-rose-600 dark:text-rose-400 truncate"></span>
+                    <span id="healthy-inline-info" class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 truncate">
+                        Sanos: <strong id="total-healthy-pct">100.0%</strong> (<span id="total-healthy-fruits">50/50</span>)
+                    </span>
+                </div>
+
+                <!-- Selector Rápido de Muestra Base -->
+                <div class="flex items-center gap-1 shrink-0">
+                    <span class="text-[10px] font-bold text-slate-400">Muestra:</span>
+                    <button type="button" onclick="setSampleSize(50)" id="btn-sample-50" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white transition touch-btn">50</button>
+                    <button type="button" onclick="setSampleSize(100)" id="btn-sample-100" class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition touch-btn">100</button>
+                    <input type="number" id="sample-size-input" value="50" min="1" max="1000" onchange="handleCustomSampleSize(this.value)" class="w-11 py-0.5 text-center font-mono font-extrabold text-[11px] bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL POR PESTAÑAS -->
+    <main class="max-w-4xl mx-auto px-3.5 pt-3.5 flex-1 w-full main-bottom-space">
+
+        <!-- ==========================================
+             PESTAÑA 1: INSPECCIÓN EN LÍNEA
+             ========================================== -->
+        <div id="view-inspeccion" class="space-y-3.5">
+
+            <!-- Tarjeta Colapsable de Identificación del Lote y Salida -->
+            <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <button type="button" onclick="toggleLotForm()" class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left active:bg-slate-50 dark:active:bg-slate-800/60 transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="tag" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span id="lot-summary-salida" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">Salida: -</span>
+                                <span id="lot-summary-lote" class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">Sin Lote</span>
+                            </div>
+                            <p id="lot-summary-sub" class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">Toca para editar productor, variedad, calibre y salida</p>
+                        </div>
+                    </div>
+                    <i id="lot-chevron" data-lucide="chevron-down" class="w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200"></i>
+                </button>
+
+                <div id="lot-form-body" class="hidden px-4 pb-4 pt-2 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Salida (1 - 30)</label>
+                        <select id="input-salida" onchange="updateLotSummaryPill()" class="w-full h-11 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            <option value="">Sin salida</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Fecha Inspección</label>
+                        <input type="date" id="input-fecha" onchange="updateLotSummaryPill()" class="w-full h-11 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">Calibre Rotulado</label>
+                        <input type="hidden" id="input-calibre" value="">
+                        <div id="calibre-pills" class="grid grid-cols-6 gap-1.5">
+                            <button type="button" onclick="selectCalibre('XL')" data-cal="XL" class="cal-btn h-10 rounded-xl text-xs font-extrabold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition touch-btn">XL</button>
+                            <button type="button" onclick="selectCalibre('J')" data-cal="J" class="cal-btn h-10 rounded-xl text-xs font-extrabold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition touch-btn">J</button>
+                            <button type="button" onclick="selectCalibre('2J')" data-cal="2J" class="cal-btn h-10 rounded-xl text-xs font-extrabold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition touch-btn">2J</button>
+                            <button type="button" onclick="selectCalibre('3J')" data-cal="3J" class="cal-btn h-10 rounded-xl text-xs font-extrabold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition touch-btn">3J</button>
+                            <button type="button" onclick="selectCalibre('4J')" data-cal="4J" class="cal-btn h-10 rounded-xl text-xs font-extrabold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition touch-btn">4J</button>
+                            <button type="button" onclick="selectCalibre('5J')" data-cal="5J" class="cal-btn h-10 rounded-xl text-xs font-extrabold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition touch-btn">5J</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Productor / Huerto</label>
+                        <input type="text" id="input-productor" oninput="updateLotSummaryPill()" placeholder="Ej. Santa Rosa" class="w-full h-11 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Variedad</label>
+                        <input type="text" id="input-variedad" list="variedades-list" oninput="updateLotSummaryPill()" placeholder="Ej. Santina" class="w-full h-11 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                        <datalist id="variedades-list">
+                            <option value="Santina"><option value="Lapins"><option value="Regina"><option value="Bing"><option value="Sweet Heart"><option value="Skeena"><option value="Kordia"><option value="Rainier">
+                        </datalist>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Lote / Guía</label>
+                        <input type="text" id="input-lote" oninput="updateLotSummaryPill()" placeholder="Ej. L-2026-084" class="w-full h-11 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Inspector</label>
+                        <input type="text" id="input-inspector" placeholder="Nombre inspector" class="w-full h-11 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Observaciones</label>
+                        <input type="text" id="input-observaciones" placeholder="Temp. pulpa, comentarios de línea..." class="w-full h-11 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Barra de Búsqueda Rápida y Filtro "Solo con conteo" -->
+            <div class="flex items-center gap-2">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text" id="defect-search-input" oninput="applyDefectFilters()" placeholder="Buscar defecto (ej. pitting, trips...)" class="w-full h-10 pl-9 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button type="button" id="btn-clear-search" onclick="clearDefectSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <button type="button" id="btn-only-active" onclick="toggleOnlyActiveFilter()" class="h-10 px-3 rounded-xl font-bold text-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 flex items-center gap-1.5 shrink-0 active:scale-95 transition touch-btn">
+                    <i data-lucide="filter" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i>
+                    <span>Activos (<span id="active-defects-badge">0</span>)</span>
+                </button>
+            </div>
+
+            <!-- Banner Regla XSUR (Compacto) -->
+            <div id="xsur-rule-banner" class="hidden bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] text-amber-900 dark:text-amber-200">
+                <i data-lucide="info" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+                <span><strong id="banner-std-name">XSUR</strong>: Tolerancia estricta <code class="font-bold">&lt;</code> en defectos, <strong>0%</strong> graves/pudrición y <strong>≤12%</strong> suma total C+C.</span>
+            </div>
+
+            <!-- Banner Activo de Modo Edición (Visible solo al editar un registro existente) -->
+            <div id="editing-mode-banner" class="hidden bg-indigo-600 text-white rounded-2xl px-3.5 py-2.5 shadow-md flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="p-1.5 rounded-xl bg-white/15 shrink-0">
+                        <i data-lucide="edit-3" class="w-4 h-4 text-amber-300"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-indigo-200 block leading-none">Editando Muestra Existente</span>
+                        <span id="editing-mode-label" class="text-xs font-extrabold truncate block mt-0.5">Lote • Salida</span>
+                    </div>
+                </div>
+                <button type="button" id="btn-cancel-edit" class="px-3 py-1.5 rounded-xl bg-white text-indigo-900 font-extrabold text-xs shrink-0 active:scale-95 transition touch-btn">
+                    Cancelar
+                </button>
+            </div>
+
+            <!-- SECCIÓN 1: DEFECTOS DE CONDICIÓN -->
+            <section id="sec-card-condicion" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <div class="px-4 py-3 bg-slate-900 dark:bg-slate-800 text-white flex justify-between items-center">
+                    <div>
+                        <h2 id="title-condicion" class="font-extrabold text-xs sm:text-sm tracking-wide flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            1. DEFECTOS DE CONDICIÓN
+                        </h2>
+                        <p class="text-[10px] text-slate-300 mt-0.5">Entran en sumatoria de condición</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[9px] uppercase tracking-wider text-slate-400 block">Máx. Suma</span>
+                        <span id="header-max-condicion" class="font-mono text-base font-extrabold text-amber-400">7%</span>
+                    </div>
+                </div>
+
+                <div id="list-condicion" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+
+                <div id="footer-condicion" class="px-4 py-3 bg-emerald-50/80 dark:bg-emerald-950/40 border-t border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase text-slate-700 dark:text-slate-200 block">Sumatoria Condición</span>
+                        <span id="footer-condicion-status" class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Cumple tolerancia</span>
+                    </div>
+                    <div class="text-right">
+                        <span id="footer-condicion-pct" class="font-mono text-xl font-black text-slate-900 dark:text-white">0.0%</span>
+                        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 block">Límite: <span id="footer-condicion-max">7</span>%</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 2: DEFECTOS DE CALIDAD -->
+            <section id="sec-card-calidad" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <div class="px-4 py-3 bg-indigo-950 dark:bg-indigo-950/90 text-white flex justify-between items-center">
+                    <div>
+                        <h2 id="title-calidad" class="font-extrabold text-xs sm:text-sm tracking-wide flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                            2. DEFECTOS DE CALIDAD
+                        </h2>
+                        <p class="text-[10px] text-indigo-200 mt-0.5">Entran en sumatoria de calidad</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[9px] uppercase tracking-wider text-indigo-300 block">Máx. Suma</span>
+                        <span id="header-max-calidad" class="font-mono text-base font-extrabold text-sky-400">10%</span>
+                    </div>
+                </div>
+
+                <div id="list-calidad" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+
+                <div id="footer-calidad" class="px-4 py-3 bg-emerald-50/80 dark:bg-emerald-950/40 border-t border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase text-slate-700 dark:text-slate-200 block">Sumatoria Calidad</span>
+                        <span id="footer-calidad-status" class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Cumple tolerancia</span>
+                    </div>
+                    <div class="text-right">
+                        <span id="footer-calidad-pct" class="font-mono text-xl font-black text-slate-900 dark:text-white">0.0%</span>
+                        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 block">Límite: <span id="footer-calidad-max">10</span>%</span>
+                    </div>
+                </div>
+
+                <!-- Pie Sumatoria Total XSUR -->
+                <div id="footer-total-xsur" class="hidden px-4 py-3 bg-indigo-50 dark:bg-indigo-950/50 border-t border-indigo-200 dark:border-indigo-800 items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase text-indigo-950 dark:text-indigo-200 block">Sumatoria Total (Cal + Cond)</span>
+                        <span id="footer-total-xsur-status" class="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">Dentro de tolerancia</span>
+                    </div>
+                    <div class="text-right">
+                        <span id="footer-total-xsur-pct" class="font-mono text-xl font-black text-indigo-950 dark:text-indigo-200">0.0%</span>
+                        <span class="text-[10px] font-bold text-indigo-700 dark:text-indigo-400 block">Límite Total: 12%</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 3: PARÁMETROS COMPLEMENTARIOS / CALIBRE -->
+            <section id="sec-card-otros" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <div class="px-4 py-3 bg-slate-100 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700">
+                    <h2 id="title-otros" class="font-extrabold text-slate-800 dark:text-slate-100 text-xs sm:text-sm flex items-center gap-2">
+                        <i data-lucide="ruler" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                        3. PARÁMETROS COMPLEMENTARIOS (*)
+                    </h2>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Evaluación individual (No suman a Condición ni Calidad)</p>
+                </div>
+                <div id="list-otros" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+            </section>
+
+            <!-- SECCIÓN 4: DEFECTOS GRAVES (Exclusivo XSUR) -->
+            <section id="section-graves" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-rose-200 dark:border-rose-900 overflow-hidden">
+                <div class="px-4 py-3 bg-rose-900 text-white flex justify-between items-center">
+                    <div>
+                        <h2 class="font-extrabold text-xs sm:text-sm tracking-wide flex items-center gap-2">
+                            <i data-lucide="shield-alert" class="w-4 h-4 text-rose-300"></i>
+                            4. DEFECTOS GRAVES (TOLERANCIA 0%)
+                        </h2>
+                        <p class="text-[10px] text-rose-200 mt-0.5">Rechazo inmediato ante cualquier presencia</p>
+                    </div>
+                    <span class="font-mono text-base font-extrabold text-white">0%</span>
+                </div>
+                <div id="list-graves" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+            </section>
+
+            <!-- ACCIONES DE INSPECCIÓN (Limpiar, Copiar WhatsApp, Guardar / Actualizar) -->
+            <section class="pt-1 space-y-2.5">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="btn-reset-sample" class="h-12 px-4 rounded-2xl font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 active:scale-95 transition flex items-center justify-center gap-2 touch-btn">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4 text-slate-500"></i>
+                        <span id="btn-reset-label">Limpiar Ceros</span>
+                    </button>
+                    <button type="button" id="btn-copy-whatsapp" class="h-12 px-4 rounded-2xl font-bold text-xs sm:text-sm text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 active:scale-95 transition flex items-center justify-center gap-2 touch-btn">
+                        <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                        Copiar WhatsApp
+                    </button>
+                </div>
+                <button type="button" id="btn-save-sample" class="w-full h-14 px-6 rounded-2xl font-extrabold text-base text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] transition shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2.5 touch-btn">
+                    <i id="btn-save-icon" data-lucide="check-circle" class="w-5 h-5"></i>
+                    <span id="btn-save-text">Guardar Evaluación de Muestra</span>
+                </button>
+            </section>
+        </div>
+
+        <!-- ==========================================
+             PESTAÑA 2: MAPA VISUAL DE SALIDAS (1 - 30)
+             ========================================== -->
+        <div id="view-salidas" class="hidden space-y-3.5">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                            Mapa Visual de Salidas (1 - 30)
+                        </h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Toca una salida para seleccionarla e inspeccionar</p>
+                    </div>
+                    <span id="salidas-sampled-count" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 shrink-0">0 / 30</span>
+                </div>
+
+                <!-- Filtro por día en Mapa de Salidas -->
+                <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100 dark:border-slate-800">
+                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Jornada:</span>
+                    <select id="salidas-date-filter" onchange="renderSalidasGrid()" class="h-8 px-2.5 rounded-lg text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none">
+                        <option value="TODAY">Hoy</option>
+                    </select>
+                </div>
+
+                <!-- Leyenda Semáforo -->
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600 dark:text-slate-400 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Aprobada</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Observada</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span> Rechazada</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700"></span> Sin muestreo</span>
+                </div>
+
+                <!-- Cuadrícula 5x6 perfecta para iPhone 13 (390px) -->
+                <div id="salidas-grid" class="grid grid-cols-5 gap-2">
+                    <!-- 30 botones generados por JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             PESTAÑA 3: RESUMEN DEL TURNO & TOP DEFECTOS
+             ========================================== -->
+        <div id="view-turno" class="hidden space-y-4">
+            <!-- Selector de Día para el Turno -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Resumen por Jornada</h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Estadísticas diarias de calidad</p>
+                </div>
+                <select id="turno-date-filter" onchange="renderTurnoAnalytics()" class="h-9 px-3 rounded-xl text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white focus:outline-none">
+                    <option value="TODAY">Hoy</option>
+                </select>
+            </div>
+
+            <!-- Tarjetas KPI del Turno -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-slate-400 block">Muestras Guardadas</span>
+                    <span id="turno-total-samples" class="font-mono text-2xl font-black text-slate-900 dark:text-white mt-1 block">0</span>
+                    <span id="turno-total-fruits" class="text-[11px] text-slate-500 dark:text-slate-400">0 frutos evaluados</span>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-slate-400 block">Tasa Aprobación</span>
+                    <span id="turno-approval-rate" class="font-mono text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block">0%</span>
+                    <span id="turno-status-breakdown" class="text-[11px] text-slate-500 dark:text-slate-400">0 Apr • 0 Obs • 0 Rech</span>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-slate-400 block">Prom. Condición</span>
+                    <span id="turno-avg-cond" class="font-mono text-2xl font-black text-amber-600 dark:text-amber-400 mt-1 block">0.0%</span>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400">Media del turno</span>
+                </div>
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <span class="text-[11px] font-bold uppercase text-slate-400 block">Prom. Calidad</span>
+                    <span id="turno-avg-cal" class="font-mono text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1 block">0.0%</span>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400">Media del turno</span>
+                </div>
+            </div>
+
+            <!-- Top 5 Defectos Más Frecuentes en el Turno -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-rose-600"></i>
+                            Top Defectos del Turno
+                        </h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Incidencia acumulada para alerta temprana en línea</p>
+                    </div>
+                </div>
+                <div id="turno-top-defects" class="space-y-3">
+                    <p class="text-xs text-slate-400 py-4 text-center">Guarda evaluaciones para visualizar los defectos principales.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             PESTAÑA 4: HISTORIAL Y EXPORTACIÓN EXCEL/CSV
+             ========================================== -->
+        <div id="view-historial" class="hidden space-y-3.5">
+            <!-- Cabecera Fija Superior del Historial (Ordenada y sin desbordes en iPhone 13) -->
+            <div class="sticky z-20 bg-slate-900/95 backdrop-blur-md rounded-2xl p-3.5 border border-slate-800 shadow-lg space-y-2.5" style="top: calc(5.65rem + var(--safe-top));">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <h2 class="text-sm font-extrabold text-white leading-tight">Historial de Muestras</h2>
+                        <p class="text-[11px] text-slate-400 mt-0.5"><span id="history-count">0</span> registros guardados</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="exportToCSV()" class="h-9 px-3 rounded-xl font-bold text-xs text-emerald-200 bg-emerald-950/80 border border-emerald-800 flex items-center gap-1.5 active:scale-95 transition touch-btn">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
+                            <span>Excel / CSV</span>
+                        </button>
+                        <button type="button" onclick="confirmClearHistory()" id="btn-clear-history" class="hidden h-9 w-9 rounded-xl text-rose-400 bg-rose-950/60 border border-rose-900 items-center justify-center active:scale-95 transition touch-btn" title="Vaciar historial">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filtros compactos 3 columnas (Día, Recibidor, Salida) -->
+                <div class="grid grid-cols-3 gap-1.5">
+                    <select id="filter-date" onchange="renderHistoryTable()" class="w-full h-9 px-2 rounded-xl text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:ring-1 focus:ring-rose-500">
+                        <option value="ALL">Día: Todos</option>
+                    </select>
+                    <select id="filter-standard" onchange="renderHistoryTable()" class="w-full h-9 px-2 rounded-xl text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:ring-1 focus:ring-rose-500">
+                        <option value="ALL">Recib: Todos</option>
+                        <option value="GREENTREE">GREENTREE</option>
+                        <option value="PENGUIN">PENGUIN</option>
+                        <option value="XSUR_2_5">XSUR 2,5 Kg</option>
+                        <option value="XSUR_5">XSUR 5 Kg</option>
+                    </select>
+                    <select id="filter-salida" onchange="renderHistoryTable()" class="w-full h-9 px-2 rounded-xl text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none focus:ring-1 focus:ring-rose-500">
+                        <option value="ALL">Salida: Todas</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Lista de Tarjetas de Historial (Optimizada para pulgar en iPhone 13) -->
+            <div id="history-cards-list" class="space-y-2.5"></div>
+
+            <!-- Estado Vacío -->
+            <div id="history-empty-state" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 py-10 px-4 text-center">
+                <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 mb-2.5">
+                    <i data-lucide="inbox" class="w-5 h-5"></i>
+                </div>
+                <p class="text-slate-700 dark:text-slate-300 font-bold text-sm">Sin evaluaciones guardadas</p>
+                <p class="text-slate-400 text-xs mt-1">Evalúa una muestra y presiona "Guardar Evaluación" para verla aquí.</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR ESTILO iOS (4 Pestañas + Safe Area Bottom) -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 z-30 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+        <div class="max-w-4xl mx-auto grid grid-cols-4 h-14">
+            <button type="button" onclick="switchBottomTab('inspeccion')" id="nav-inspeccion" class="flex flex-col items-center justify-center gap-0.5 text-rose-700 dark:text-rose-400 font-extrabold transition touch-btn">
+                <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+                <span class="text-[10px]">Inspección</span>
+            </button>
+            <button type="button" onclick="switchBottomTab('salidas')" id="nav-salidas" class="flex flex-col items-center justify-center gap-0.5 text-slate-400 dark:text-slate-500 font-semibold transition touch-btn">
+                <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                <span class="text-[10px]">Salidas (30)</span>
+            </button>
+            <button type="button" onclick="switchBottomTab('turno')" id="nav-turno" class="flex flex-col items-center justify-center gap-0.5 text-slate-400 dark:text-slate-500 font-semibold transition touch-btn">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                <span class="text-[10px]">Turno</span>
+            </button>
+            <button type="button" onclick="switchBottomTab('historial')" id="nav-historial" class="relative flex flex-col items-center justify-center gap-0.5 text-slate-400 dark:text-slate-500 font-semibold transition touch-btn">
+                <div class="relative">
+                    <i data-lucide="history" class="w-5 h-5"></i>
+                    <span id="nav-history-dot" class="hidden absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-rose-600"></span>
+                </div>
+                <span class="text-[10px]">Historial</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // ==========================================
+        // 1. CONFIGURACIÓN DE LOS 4 RECIBIDORES
+        // ==========================================
+        const STANDARDS_CONFIG = {
+            GREENTREE: {
+                label: 'GREENTREE',
+                group: 'GP',
+                strictLess: false,
+                maxSumCondicion: 7,
+                maxSumCalidad: 10,
+                maxSumTotal: null,
+                titles: {
+                    condicion: '1. DEFECTOS DE CONDICIÓN',
+                    calidad: '2. DEFECTOS DE CALIDAD',
+                    otros: '3. PARÁMETROS COMPLEMENTARIOS (*)'
+                }
+            },
+            PENGUIN: {
+                label: 'PENGUIN',
+                group: 'GP',
+                strictLess: false,
+                maxSumCondicion: 10,
+                maxSumCalidad: 12,
+                maxSumTotal: null,
+                titles: {
+                    condicion: '1. DEFECTOS DE CONDICIÓN',
+                    calidad: '2. DEFECTOS DE CALIDAD',
+                    otros: '3. PARÁMETROS COMPLEMENTARIOS (*)'
+                }
+            },
+            XSUR_2_5: {
+                label: 'XSUR 2,5 Kg',
+                group: 'XSUR',
+                strictLess: true,
+                maxSumCondicion: 8,
+                maxSumCalidad: 12,
+                maxSumTotal: 12,
+                titles: {
+                    otros: '1. CALIBRE, COLOR Y PEDICELO',
+                    calidad: '2. DEFECTOS DE CALIDAD',
+                    condicion: '3. DEFECTOS DE CONDICIÓN'
+                }
+            },
+            XSUR_5: {
+                label: 'XSUR 5 Kg',
+                group: 'XSUR',
+                strictLess: true,
+                maxSumCondicion: 8,
+                maxSumCalidad: 12,
+                maxSumTotal: 12,
+                titles: {
+                    otros: '1. CALIBRE, COLOR Y PEDICELO',
+                    calidad: '2. DEFECTOS DE CALIDAD',
+                    condicion: '3. DEFECTOS DE CONDICIÓN'
+                }
+            }
+        };
+
+        // Catálogo exacto de parámetros y tolerancias (incluye mapKey para comparador multi-estándar)
+        const PARAMETERS = [
+            // GRUPO GP (GREENTREE / PENGUIN)
+            { id: 'gp_pudricion', group: 'GP', section: 'condicion', mapKey: 'pudricion', name: 'PUDRICIÓN / DAÑO DE PÁJARO', tol: { GREENTREE: 0, PENGUIN: 0 } },
+            { id: 'gp_pitting', group: 'GP', section: 'condicion', mapKey: 'pitting', name: 'PITTING', tol: { GREENTREE: 2, PENGUIN: 5 } },
+            { id: 'gp_machucones', group: 'GP', section: 'condicion', mapKey: 'machucones', name: 'MACHUCONES', tol: { GREENTREE: 3, PENGUIN: 5 } },
+            { id: 'gp_partiduras', group: 'GP', section: 'condicion', mapKey: 'partiduras', name: 'PARTIDURAS', tol: { GREENTREE: 2, PENGUIN: 3 } },
+            { id: 'gp_herida_abierta', group: 'GP', section: 'condicion', mapKey: 'herida_abierta', name: 'HERIDA ABIERTA', tol: { GREENTREE: 2, PENGUIN: 3 } },
+            { id: 'gp_fruta_blanda', group: 'GP', section: 'condicion', mapKey: 'blanda_deshid', name: 'FRUTA BLANDA', tol: { GREENTREE: 3, PENGUIN: 6 } },
+            { id: 'gp_fruta_deshidratada', group: 'GP', section: 'condicion', mapKey: 'blanda_deshid', name: 'FRUTA DESHIDRATADA', tol: { GREENTREE: 3, PENGUIN: 6 } },
+            { id: 'gp_pedicelo_deshidratado', group: 'GP', section: 'condicion', mapKey: 'pedicelo_deshid', name: 'PEDICELO DESHIDRATADO', tol: { GREENTREE: 3, PENGUIN: 6 } },
+
+            { id: 'gp_russet', group: 'GP', section: 'calidad', mapKey: 'russet', name: 'RUSSET', tol: { GREENTREE: 6, PENGUIN: 7 } },
+            { id: 'gp_manchas_roce', group: 'GP', section: 'calidad', mapKey: 'roce_mancha', name: 'MANCHAS / ROCE', tol: { GREENTREE: 3, PENGUIN: 6 } },
+            { id: 'gp_dano_trips', group: 'GP', section: 'calidad', mapKey: 'insecto_trips', name: 'DAÑO TRIPS', tol: { GREENTREE: 5, PENGUIN: 6 } },
+            { id: 'gp_dano_insecto', group: 'GP', section: 'calidad', mapKey: 'insecto_trips', name: 'DAÑO DE INSECTO', tol: { GREENTREE: 1, PENGUIN: 3 } },
+            { id: 'gp_frutos_dobles', group: 'GP', section: 'calidad', mapKey: 'dobles_deformes', name: 'FRUTOS DOBLES', tol: { GREENTREE: 4, PENGUIN: 6 } },
+            { id: 'gp_deformes', group: 'GP', section: 'calidad', mapKey: 'dobles_deformes', name: 'DEFORMES', tol: { GREENTREE: 2, PENGUIN: 2 } },
+            { id: 'gp_desuniformidad_color', group: 'GP', section: 'calidad', mapKey: 'color_desunif', name: 'DESUNIFORMIDAD DE COLOR', tol: { GREENTREE: 6, PENGUIN: 10 } },
+            { id: 'gp_falta_color', group: 'GP', section: 'calidad', mapKey: 'color_desunif', name: 'FALTA DE COLOR', tol: { GREENTREE: 3, PENGUIN: 8 } },
+            { id: 'gp_herida_cicatrizada', group: 'GP', section: 'calidad', mapKey: 'herida_cicatrizada', name: 'HERIDA CICATRIZADA', tol: { GREENTREE: 6, PENGUIN: 10 } },
+            { id: 'gp_media_lunas', group: 'GP', section: 'calidad', mapKey: 'medialunas', name: 'MEDIA LUNAS', tol: { GREENTREE: 5, PENGUIN: 8 } },
+
+            { id: 'gp_ausencia_pedicelo', group: 'GP', section: 'otros', mapKey: 'sin_pedicelo', name: 'AUSENCIA DE PEDICELO*', tol: { GREENTREE: 10, PENGUIN: 15 } },
+            { id: 'gp_bajo_calibre', group: 'GP', section: 'otros', mapKey: 'bajo_calibre', name: 'Bajo calibre*', tol: { GREENTREE: 10, PENGUIN: 10 } },
+            { id: 'gp_sobre_calibre', group: 'GP', section: 'otros', mapKey: 'sobre_calibre', name: 'Sobre calibre*', tol: { GREENTREE: 5, PENGUIN: 5 } },
+
+            // GRUPO XSUR (XSUR 2,5 Kg / XSUR 5 Kg)
+            { id: 'xs_sobre_rotulado', group: 'XSUR', section: 'otros', mapKey: 'sobre_calibre', name: 'Sobre rotulado (Calibre)', tol: { XSUR_2_5: 10, XSUR_5: 10 } },
+            { id: 'xs_bajo_rotulado', group: 'XSUR', section: 'otros', mapKey: 'bajo_calibre', name: 'Bajo rotulado (Calibre)', tol: { XSUR_2_5: 6, XSUR_5: 6 } },
+            { id: 'xs_desuniformidad_color', group: 'XSUR', section: 'otros', mapKey: 'color_desunif', name: 'Desuniformidad de color', tol: { XSUR_2_5: 10, XSUR_5: 10 } },
+            { id: 'xs_sin_pedicelo', group: 'XSUR', section: 'otros', mapKey: 'sin_pedicelo', name: 'Sin pedicelo', tol: { XSUR_2_5: 10, XSUR_5: 10 } },
+
+            { id: 'xs_roce_mancha', group: 'XSUR', section: 'calidad', mapKey: 'roce_mancha', name: 'Roce o mancha', tol: { XSUR_2_5: 8, XSUR_5: 8 } },
+            { id: 'xs_dobles_deformes', group: 'XSUR', section: 'calidad', mapKey: 'dobles_deformes', name: 'Frutos dobles / deformes', tol: { XSUR_2_5: 4, XSUR_5: 4 } },
+            { id: 'xs_insecto_trips', group: 'XSUR', section: 'calidad', mapKey: 'insecto_trips', name: 'Daño de insecto / trips', tol: { XSUR_2_5: 6, XSUR_5: 6 } },
+            { id: 'xs_russet', group: 'XSUR', section: 'calidad', mapKey: 'russet', name: 'Russet', tol: { XSUR_2_5: 6, XSUR_5: 6 } },
+            { id: 'xs_herida_cicatrizada', group: 'XSUR', section: 'calidad', mapKey: 'herida_cicatrizada', name: 'Herida cicatrizada', tol: { XSUR_2_5: 6, XSUR_5: 6 } },
+            { id: 'xs_hijuelo', group: 'XSUR', section: 'calidad', mapKey: 'hijuelo', name: 'Hijuelo', tol: { XSUR_2_5: 2, XSUR_5: 2 } },
+            { id: 'xs_golpe_sol', group: 'XSUR', section: 'calidad', mapKey: 'golpe_sol', name: 'Golpe de sol', tol: { XSUR_2_5: 4, XSUR_5: 6 } },
+
+            { id: 'xs_machucones', group: 'XSUR', section: 'condicion', mapKey: 'machucones', name: 'Machucones (mod + severo)', tol: { XSUR_2_5: 6, XSUR_5: 8 } },
+            { id: 'xs_pitting', group: 'XSUR', section: 'condicion', mapKey: 'pitting', name: 'Pitting moderado', tol: { XSUR_2_5: 6, XSUR_5: 8 } },
+            { id: 'xs_partidura_lateral', group: 'XSUR', section: 'condicion', mapKey: 'partiduras', name: 'Partidura lateral', tol: { XSUR_2_5: 4, XSUR_5: 6 } },
+            { id: 'xs_pudriciones', group: 'XSUR', section: 'condicion', mapKey: 'pudricion', name: 'Pudriciones', tol: { XSUR_2_5: 0, XSUR_5: 0 } },
+            { id: 'xs_blanda_sobremadura', group: 'XSUR', section: 'condicion', mapKey: 'blanda_deshid', name: 'Fruta blanda / sobremadura / deshid.', tol: { XSUR_2_5: 4, XSUR_5: 6 } },
+            { id: 'xs_medialuna', group: 'XSUR', section: 'condicion', mapKey: 'medialunas', name: 'Medialuna (> al 50% del fruto)', tol: { XSUR_2_5: 6, XSUR_5: 8 } },
+            { id: 'xs_partidura_apical', group: 'XSUR', section: 'condicion', mapKey: 'partiduras', name: 'Partidura apical', tol: { XSUR_2_5: 4, XSUR_5: 4 } },
+            { id: 'xs_sutura_abierta', group: 'XSUR', section: 'condicion', mapKey: 'sutura_abierta', name: 'Sutura abierta', tol: { XSUR_2_5: 2, XSUR_5: 2 } },
+            { id: 'xs_mancha_parda', group: 'XSUR', section: 'condicion', mapKey: 'mancha_parda', name: 'Mancha parda', tol: { XSUR_2_5: 2, XSUR_5: 2 } },
+            { id: 'xs_herida_pajaro', group: 'XSUR', section: 'condicion', mapKey: 'pudricion', name: 'Herida de pájaro', tol: { XSUR_2_5: 0, XSUR_5: 0 } },
+            { id: 'xs_herida_abierta', group: 'XSUR', section: 'condicion', mapKey: 'herida_abierta', name: 'Herida abierta', tol: { XSUR_2_5: 4, XSUR_5: 4 } },
+
+            { id: 'xs_virosis', group: 'XSUR', section: 'graves', mapKey: 'virosis', name: 'Virosis', tol: { XSUR_2_5: 0, XSUR_5: 0 } },
+            { id: 'xs_insectos_cuarentenarios', group: 'XSUR', section: 'graves', mapKey: 'cuarentenario', name: 'Presencia insectos cuarentenarios', tol: { XSUR_2_5: 0, XSUR_5: 0 } }
+        ];
+
+        // ==========================================
+        // 2. ESTADO GLOBAL Y PREFERENCIAS
+        // ==========================================
+        const STORAGE_KEY = 'cherry_qc_ios_v2';
+        const PREFS_KEY = 'cherry_qc_prefs_v2';
+
+        let state = {
+            standard: 'GREENTREE',
+            sampleSize: 50,
+            counts: {},
+            history: [],
+            editingId: null,
+            isSaving: false,
+            onlyActiveFilter: false,
+            searchQuery: '',
+            soundEnabled: true,
+            darkMode: true,
+            activeTab: 'inspeccion'
+        };
+
+        let selectedInspectionForDetail = null;
+        let audioCtx = null;
+
+        PARAMETERS.forEach(p => state.counts[p.id] = 0);
+
+        // ==========================================
+        // 3. FEEDBACK SONORO (WEB AUDIO) & HÁPTICO
+        // ==========================================
+        function playFeedback(type = 'tap') {
+            if (!state.soundEnabled) return;
+
+            // Vibración en dispositivos compatibles
+            if (navigator.vibrate) {
+                if (type === 'alert') navigator.vibrate([45, 35, 45]);
+                else navigator.vibrate(12);
+            }
+
+            // Síntesis Web Audio API sin URLs externas
+            try {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) audioCtx = new AudioContext();
+                }
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'alert') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.setValueAtTime(380, now + 0.09);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } else {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(type === 'minus' ? 420 : 660, now);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+                    osc.start(now);
+                    osc.stop(now + 0.055);
+                }
+            } catch (e) {
+                // Ignorar si el navegador bloquea audio
+            }
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            savePrefs();
+            updatePrefIcons();
+            if (state.soundEnabled) playFeedback('tap');
+            showToast(state.soundEnabled ? 'Sonido y vibración activados' : 'Modo silencioso activado', 'info');
+        }
+
+        function toggleTheme() {
+            state.darkMode = !state.darkMode;
+            applyTheme();
+            savePrefs();
+        }
+
+        function applyTheme() {
+            document.documentElement.classList.add('dark');
+            updatePrefIcons();
+        }
+
+        function updatePrefIcons() {
+            const soundIcon = document.getElementById('icon-sound');
+            if (soundIcon) soundIcon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+            lucide.createIcons();
+        }
+
+        function savePrefs() {
+            try {
+                localStorage.setItem(PREFS_KEY, JSON.stringify({
+                    standard: state.standard,
+                    soundEnabled: state.soundEnabled,
+                    darkMode: true
+                }));
+            } catch (e) {}
+        }
+
+        function loadPrefs() {
+            try {
+                const raw = localStorage.getItem(PREFS_KEY);
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    if (p.standard && STANDARDS_CONFIG[p.standard]) state.standard = p.standard;
+                    if (typeof p.soundEnabled === 'boolean') state.soundEnabled = p.soundEnabled;
+                }
+            } catch (e) {}
+            state.darkMode = true;
+        }
+
+        function updatePrefIcons() {
+            const soundIcon = document.getElementById('icon-sound');
+            const themeIcon = document.getElementById('icon-theme');
+            if (soundIcon) soundIcon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+            if (themeIcon) themeIcon.setAttribute('data-lucide', state.darkMode ? 'sun' : 'moon');
+            lucide.createIcons();
+        }
+
+        function savePrefs() {
+            try {
+                localStorage.setItem(PREFS_KEY, JSON.stringify({
+                    standard: state.standard,
+                    soundEnabled: state.soundEnabled,
+                    darkMode: state.darkMode
+                }));
+            } catch (e) {}
+        }
+
+        function loadPrefs() {
+            try {
+                const raw = localStorage.getItem(PREFS_KEY);
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    if (p.standard && STANDARDS_CONFIG[p.standard]) state.standard = p.standard;
+                    if (typeof p.soundEnabled === 'boolean') state.soundEnabled = p.soundEnabled;
+                    if (typeof p.darkMode === 'boolean') state.darkMode = p.darkMode;
+                }
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 4. INICIALIZACIÓN & NAVEGACIÓN INFERIOR iOS
+        // ==========================================
+        function populateSalidaOptions() {
+            const selectInput = document.getElementById('input-salida');
+            const selectFilter = document.getElementById('filter-salida');
+            for (let i = 1; i <= 30; i++) {
+                const label = `Salida ${i}`;
+                const opt1 = document.createElement('option');
+                opt1.value = label;
+                opt1.textContent = label;
+                selectInput.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = label;
+                opt2.textContent = label;
+                selectFilter.appendChild(opt2);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            populateSalidaOptions();
+            initDefaultDate();
+            loadPrefs();
+            applyTheme();
+            loadHistoryFromStorage();
+            refreshDateFilters();
+            setStandard(state.standard);
+            updateLotSummaryPill();
+            updateEditingUI();
+            renderHistoryTable();
+            renderSalidasGrid();
+            renderTurnoAnalytics();
+
+            // Enlaces únicos mediante addEventListener (evita envíos duplicados o comportamiento submit)
+            document.getElementById('btn-save-sample').addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                saveOrUpdateSample();
+            });
+
+            document.getElementById('btn-cancel-edit').addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                cancelEditMode();
+            });
+
+            document.getElementById('btn-reset-sample').addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                confirmReset();
+            });
+
+            document.getElementById('btn-copy-whatsapp').addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                copyCurrentWhatsApp();
+            });
+
+            lucide.createIcons();
+        });
+
+        function getTodayDateKey() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatDateKeyLabel(dateKey) {
+            if (!dateKey) return 'Sin fecha';
+            const today = getTodayDateKey();
+            const [y, m, d] = dateKey.split('-');
+            const formatted = `${d}/${m}/${y}`;
+            return dateKey === today ? `Hoy (${formatted})` : formatted;
+        }
+
+        function formatTime24(dateObj) {
+            const hh = String(dateObj.getHours()).padStart(2, '0');
+            const mm = String(dateObj.getMinutes()).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+
+        function formatDateTime24(dateObj, dateKeyOverride = null) {
+            const key = dateKeyOverride || getTodayDateKey();
+            const [y, m, d] = key.split('-');
+            return `${d}/${m}/${y} ${formatTime24(dateObj)}`;
+        }
+
+        function initDefaultDate() {
+            const dateInput = document.getElementById('input-fecha');
+            if (dateInput && !dateInput.value) {
+                dateInput.value = getTodayDateKey();
+            }
+        }
+
+        function selectCalibre(calValue) {
+            const input = document.getElementById('input-calibre');
+            const nextVal = input.value === calValue ? '' : calValue;
+            input.value = nextVal;
+
+            document.querySelectorAll('#calibre-pills .cal-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-cal') === nextVal;
+                btn.className = isSelected
+                    ? 'cal-btn h-10 rounded-xl text-xs font-black border-2 border-rose-600 bg-rose-600 text-white shadow-sm active:scale-95 transition touch-btn'
+                    : 'cal-btn h-10 rounded-xl text-xs font-extrabold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition touch-btn';
+            });
+
+            playFeedback('tap');
+            updateLotSummaryPill();
+        }
+
+        function refreshDateFilters() {
+            const today = getTodayDateKey();
+            const dateKeysSet = new Set([today]);
+            state.history.forEach(item => {
+                if (item.dateKey) dateKeysSet.add(item.dateKey);
+            });
+
+            const sortedDates = Array.from(dateKeysSet).sort((a, b) => b.localeCompare(a));
+
+            // 1. Filtro Historial
+            const histFilter = document.getElementById('filter-date');
+            if (histFilter) {
+                const prev = histFilter.value || 'ALL';
+                histFilter.innerHTML = `<option value="ALL">Día: Todos</option>` +
+                    sortedDates.map(dk => `<option value="${dk}">${formatDateKeyLabel(dk)}</option>`).join('');
+                histFilter.value = (prev === 'ALL' || sortedDates.includes(prev)) ? prev : 'ALL';
+            }
+
+            // 2. Filtro Salidas
+            const salFilter = document.getElementById('salidas-date-filter');
+            if (salFilter) {
+                const prev = salFilter.value || today;
+                salFilter.innerHTML = sortedDates.map(dk => `<option value="${dk}">${formatDateKeyLabel(dk)}</option>`).join('') +
+                    `<option value="ALL">Todas las jornadas</option>`;
+                salFilter.value = (prev === 'ALL' || sortedDates.includes(prev)) ? prev : today;
+            }
+
+            // 3. Filtro Turno
+            const turnoFilter = document.getElementById('turno-date-filter');
+            if (turnoFilter) {
+                const prev = turnoFilter.value || today;
+                turnoFilter.innerHTML = sortedDates.map(dk => `<option value="${dk}">${formatDateKeyLabel(dk)}</option>`).join('') +
+                    `<option value="ALL">Acumulado Total</option>`;
+                turnoFilter.value = (prev === 'ALL' || sortedDates.includes(prev)) ? prev : today;
+            }
+        }
+
+        function switchBottomTab(tabName) {
+            state.activeTab = tabName;
+            const views = ['inspeccion', 'salidas', 'turno', 'historial'];
+            const kpiBar = document.getElementById('live-kpi-bar');
+
+            views.forEach(v => {
+                const viewEl = document.getElementById(`view-${v}`);
+                const navBtn = document.getElementById(`nav-${v}`);
+                if (v === tabName) {
+                    viewEl.classList.remove('hidden');
+                    navBtn.className = 'relative flex flex-col items-center justify-center gap-0.5 text-rose-700 dark:text-rose-400 font-extrabold transition touch-btn';
+                } else {
+                    viewEl.classList.add('hidden');
+                    navBtn.className = 'relative flex flex-col items-center justify-center gap-0.5 text-slate-400 dark:text-slate-500 font-semibold transition touch-btn';
+                }
+            });
+
+            // Mostrar barra KPI en vivo solo en Inspección
+            if (tabName === 'inspeccion') {
+                kpiBar.classList.remove('hidden');
+            } else {
+                kpiBar.classList.add('hidden');
+            }
+
+            if (tabName === 'salidas') renderSalidasGrid();
+            if (tabName === 'turno') renderTurnoAnalytics();
+            if (tabName === 'historial') renderHistoryTable();
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // 5. IDENTIFICACIÓN DE LOTE & FILTROS
+        // ==========================================
+        function toggleLotForm() {
+            const body = document.getElementById('lot-form-body');
+            const chevron = document.getElementById('lot-chevron');
+            body.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        }
+
+        function updateLotSummaryPill() {
+            const salida = document.getElementById('input-salida').value || 'Sin salida';
+            const lote = document.getElementById('input-lote').value.trim();
+            const productor = document.getElementById('input-productor').value.trim();
+            const variedad = document.getElementById('input-variedad').value.trim();
+            const calibre = document.getElementById('input-calibre').value.trim();
+            const fecha = document.getElementById('input-fecha')?.value || getTodayDateKey();
+
+            document.getElementById('header-salida-badge').textContent = salida;
+            document.getElementById('lot-summary-salida').textContent = salida;
+            document.getElementById('lot-summary-lote').textContent = lote || 'Sin Lote asignado';
+
+            const parts = [formatDateKeyLabel(fecha), productor, variedad, calibre ? `Cal. ${calibre}` : ''].filter(Boolean);
+            document.getElementById('lot-summary-sub').textContent = parts.length > 0
+                ? parts.join(' • ')
+                : 'Toca para editar productor, variedad, calibre y salida';
+        }
+
+        function toggleOnlyActiveFilter() {
+            state.onlyActiveFilter = !state.onlyActiveFilter;
+            const btn = document.getElementById('btn-only-active');
+            if (state.onlyActiveFilter) {
+                btn.className = 'h-10 px-3 rounded-xl font-extrabold text-xs border border-indigo-600 bg-indigo-600 text-white flex items-center gap-1.5 shrink-0 active:scale-95 transition touch-btn';
+            } else {
+                btn.className = 'h-10 px-3 rounded-xl font-bold text-xs border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 flex items-center gap-1.5 shrink-0 active:scale-95 transition touch-btn';
+            }
+            applyDefectFilters();
+        }
+
+        function clearDefectSearch() {
+            const input = document.getElementById('defect-search-input');
+            input.value = '';
+            applyDefectFilters();
+        }
+
+        function applyDefectFilters() {
+            const query = (document.getElementById('defect-search-input').value || '').toLowerCase().trim();
+            state.searchQuery = query;
+
+            const clearBtn = document.getElementById('btn-clear-search');
+            if (query.length > 0) clearBtn.classList.remove('hidden');
+            else clearBtn.classList.add('hidden');
+
+            const cfg = STANDARDS_CONFIG[state.standard];
+            let activeCount = 0;
+
+            PARAMETERS.filter(p => p.group === cfg.group).forEach(param => {
+                const count = state.counts[param.id] || 0;
+                if (count > 0) activeCount++;
+
+                const row = document.getElementById(`row-${param.id}`);
+                if (!row) return;
+
+                const matchesSearch = !query || param.name.toLowerCase().includes(query);
+                const matchesActive = !state.onlyActiveFilter || count > 0;
+
+                if (matchesSearch && matchesActive) {
+                    row.classList.remove('hidden');
+                    row.classList.add('flex');
+                } else {
+                    row.classList.add('hidden');
+                    row.classList.remove('flex');
+                }
+            });
+
+            document.getElementById('active-defects-badge').textContent = activeCount;
+        }
+
+        // ==========================================
+        // 6. RENDERIZADO DE DEFECTOS (TÁCTIL iPhone 13)
+        // ==========================================
+        function formatToleranceLabel(tolValue, isStrictLess) {
+            return isStrictLess ? `<${tolValue}%` : `${tolValue}%`;
+        }
+
+        function renderParameterRows() {
+            const cfg = STANDARDS_CONFIG[state.standard];
+            const activeGroup = cfg.group;
+
+            const containers = {
+                condicion: document.getElementById('list-condicion'),
+                calidad: document.getElementById('list-calidad'),
+                otros: document.getElementById('list-otros'),
+                graves: document.getElementById('list-graves')
+            };
+
+            Object.values(containers).forEach(el => el.innerHTML = '');
+
+            const sectionGraves = document.getElementById('section-graves');
+            if (activeGroup === 'XSUR') sectionGraves.classList.remove('hidden');
+            else sectionGraves.classList.add('hidden');
+
+            document.getElementById('title-condicion').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> ${cfg.titles.condicion}`;
+            document.getElementById('title-calidad').innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400"></span> ${cfg.titles.calidad}`;
+            document.getElementById('title-otros').innerHTML = `<i data-lucide="ruler" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i> ${cfg.titles.otros}`;
+
+            PARAMETERS.filter(p => p.group === activeGroup).forEach(param => {
+                const container = containers[param.section];
+                const currentCount = state.counts[param.id] || 0;
+                const tolVal = param.tol[state.standard];
+                const isStrict = cfg.strictLess && param.section !== 'graves';
+                const tolDisplay = formatToleranceLabel(tolVal, isStrict);
+
+                const row = document.createElement('div');
+                row.id = `row-${param.id}`;
+                row.className = 'px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors';
+
+                row.innerHTML = `
+                    <!-- Izquierda: Nombre + Tolerancia + % -->
+                    <div class="flex-1 min-w-0 pr-1">
+                        <div class="flex items-center gap-1.5">
+                            <span id="dot-${param.id}" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                            <span class="font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm leading-tight line-clamp-2">${param.name}</span>
+                        </div>
+                        <div class="mt-1 pl-3.5 flex items-center flex-wrap gap-1.5 text-[11px]">
+                            <span class="text-slate-500 dark:text-slate-400">Tol: <strong class="text-slate-700 dark:text-slate-300">${tolDisplay}</strong></span>
+                            <span id="pct-pill-${param.id}" class="font-mono font-extrabold px-1.5 py-0.2 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">0.0%</span>
+                            <span id="alert-tag-${param.id}" class="hidden px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-rose-600 text-white">EXCEDE</span>
+                            <span id="limit-tag-${param.id}" class="hidden px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-amber-500 text-white">LÍMITE</span>
+                        </div>
+                    </div>
+
+                    <!-- Derecha: Botonera táctil >=44px optimizada para pulgar -->
+                    <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700 shrink-0">
+                        <button type="button" onclick="updateCount('${param.id}', -1)" aria-label="Restar 1"
+                            class="w-11 h-11 rounded-xl bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-100 font-black text-xl shadow-sm border border-slate-200 dark:border-slate-600 active:scale-90 transition flex items-center justify-center touch-btn">
+                            −
+                        </button>
+                        <input type="number" id="input-${param.id}" value="${currentCount}" min="0" max="1000"
+                            onchange="setDirectCount('${param.id}', this.value)"
+                            onfocus="this.select()"
+                            class="w-10 text-center font-mono font-extrabold text-base text-slate-900 dark:text-white bg-transparent focus:outline-none">
+                        <button type="button" onclick="updateCount('${param.id}', 1)" aria-label="Sumar 1"
+                            class="w-11 h-11 rounded-xl bg-indigo-600 text-white font-black text-xl shadow-sm active:scale-90 transition flex items-center justify-center touch-btn">
+                            +
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+
+            lucide.createIcons();
+            applyDefectFilters();
+        }
+
+        // ==========================================
+        // 7. MOTOR DE CÁLCULO NORMATIVO
+        // ==========================================
+        function setStandard(std) {
+            state.standard = std;
+            savePrefs();
+            const cfg = STANDARDS_CONFIG[std];
+
+            ['GREENTREE', 'PENGUIN', 'XSUR_2_5', 'XSUR_5'].forEach(tabKey => {
+                const el = document.getElementById(`tab-${tabKey}`);
+                if (!el) return;
+                if (tabKey === std) {
+                    el.className = 'py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition-all text-center truncate bg-white text-rose-950 shadow-sm touch-btn';
+                } else {
+                    el.className = 'py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition-all text-center truncate text-rose-200 hover:text-white touch-btn';
+                }
+            });
+
+            const kpiRow = document.getElementById('kpi-cards-row');
+            const totalXsurBox = document.getElementById('summary-total-xsur-box');
+            const footerTotalXsur = document.getElementById('footer-total-xsur');
+            const xsurBanner = document.getElementById('xsur-rule-banner');
+
+            if (cfg.group === 'XSUR') {
+                kpiRow.className = 'grid grid-cols-4 gap-1.5';
+                totalXsurBox.classList.remove('hidden');
+                totalXsurBox.classList.add('flex');
+                footerTotalXsur.classList.remove('hidden');
+                footerTotalXsur.classList.add('flex');
+                xsurBanner.classList.remove('hidden');
+                document.getElementById('banner-std-name').textContent = cfg.label;
+            } else {
+                kpiRow.className = 'grid grid-cols-3 gap-1.5';
+                totalXsurBox.classList.add('hidden');
+                totalXsurBox.classList.remove('flex');
+                footerTotalXsur.classList.add('hidden');
+                footerTotalXsur.classList.remove('flex');
+                xsurBanner.classList.add('hidden');
+            }
+
+            document.getElementById('max-condicion-display').textContent = cfg.maxSumCondicion;
+            document.getElementById('header-max-condicion').textContent = `${cfg.maxSumCondicion}%`;
+            document.getElementById('footer-condicion-max').textContent = cfg.maxSumCondicion;
+
+            document.getElementById('max-calidad-display').textContent = cfg.maxSumCalidad;
+            document.getElementById('header-max-calidad').textContent = `${cfg.maxSumCalidad}%`;
+            document.getElementById('footer-calidad-max').textContent = cfg.maxSumCalidad;
+
+            renderParameterRows();
+            recalculateAll();
+        }
+
+        function setSampleSize(size) {
+            state.sampleSize = size;
+            document.getElementById('sample-size-input').value = size;
+
+            const btn50 = document.getElementById('btn-sample-50');
+            const btn100 = document.getElementById('btn-sample-100');
+
+            btn50.className = size === 50
+                ? 'px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white transition touch-btn'
+                : 'px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition touch-btn';
+
+            btn100.className = size === 100
+                ? 'px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white transition touch-btn'
+                : 'px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition touch-btn';
+
+            recalculateAll();
+        }
+
+        function handleCustomSampleSize(val) {
+            let parsed = parseInt(val, 10);
+            if (isNaN(parsed) || parsed < 1) parsed = 50;
+            setSampleSize(parsed);
+        }
+
+        function updateCount(paramId, delta) {
+            const current = state.counts[paramId] || 0;
+            const next = Math.max(0, current + delta);
+            if (next === current) return;
+
+            state.counts[paramId] = next;
+            const inputEl = document.getElementById(`input-${paramId}`);
+            if (inputEl) inputEl.value = next;
+
+            // Verificar si cruza tolerancia para alerta sonora
+            const param = PARAMETERS.find(p => p.id === paramId);
+            const cfg = STANDARDS_CONFIG[state.standard];
+            const pct = Math.round(((next / state.sampleSize) * 100) * 10) / 10;
+            const isStrict = cfg.strictLess && param.section !== 'graves';
+            const status = evaluateIndividualStatus(next, pct, param.tol[state.standard], isStrict);
+
+            if (delta > 0 && status === 'exceeded') {
+                playFeedback('alert');
+            } else {
+                playFeedback(delta > 0 ? 'plus' : 'minus');
+            }
+
+            recalculateAll();
+            applyDefectFilters();
+        }
+
+        function setDirectCount(paramId, value) {
+            let parsed = parseInt(value, 10);
+            if (isNaN(parsed) || parsed < 0) parsed = 0;
+            state.counts[paramId] = parsed;
+            const inputEl = document.getElementById(`input-${paramId}`);
+            if (inputEl) inputEl.value = parsed;
+            recalculateAll();
+            applyDefectFilters();
+        }
+
+        function evaluateIndividualStatus(count, pct, maxTol, isStrictLess) {
+            if (maxTol === 0) return count > 0 ? 'exceeded' : 'ok';
+            if (isStrictLess) {
+                if (pct >= maxTol) return 'exceeded';
+                const oneFruitPct = (1 / state.sampleSize) * 100;
+                if (count > 0 && (pct + oneFruitPct >= maxTol || pct >= maxTol * 0.8)) return 'limit';
+                return 'ok';
+            } else {
+                if (pct > maxTol) return 'exceeded';
+                if (count > 0 && pct === maxTol) return 'limit';
+                return 'ok';
+            }
+        }
+
+        function recalculateAll() {
+            const std = state.standard;
+            const cfg = STANDARDS_CONFIG[std];
+            const sample = state.sampleSize;
+
+            let sumCondicionFruits = 0, sumCondicionPct = 0;
+            let sumCalidadFruits = 0, sumCalidadPct = 0;
+            let totalDefectiveFruits = 0;
+
+            let hasAnyIndividualExceeded = false;
+            let hasAnyIndividualAtLimit = false;
+            let hasGraveDefect = false;
+            let rejectReason = '';
+
+            PARAMETERS.filter(p => p.group === cfg.group).forEach(param => {
+                const count = state.counts[param.id] || 0;
+                const rawPct = (count / sample) * 100;
+                const pct = Math.round(rawPct * 10) / 10;
+                const maxTol = param.tol[std];
+
+                totalDefectiveFruits += count;
+
+                if (param.section === 'condicion') {
+                    sumCondicionFruits += count;
+                    sumCondicionPct += rawPct;
+                } else if (param.section === 'calidad') {
+                    sumCalidadFruits += count;
+                    sumCalidadPct += rawPct;
+                }
+
+                const isStrict = cfg.strictLess && param.section !== 'graves';
+                const status = evaluateIndividualStatus(count, pct, maxTol, isStrict);
+
+                if (param.section === 'graves' && count > 0) {
+                    hasGraveDefect = true;
+                    if (!rejectReason) rejectReason = `Grave: ${param.name}`;
+                }
+                if (status === 'exceeded') {
+                    hasAnyIndividualExceeded = true;
+                    if (!rejectReason) rejectReason = `Excede ${param.name}`;
+                } else if (status === 'limit') {
+                    hasAnyIndividualAtLimit = true;
+                }
+
+                updateParameterVisuals(param.id, pct, status);
+            });
+
+            const finalSumCondPct = Math.round(sumCondicionPct * 10) / 10;
+            const finalSumCalPct = Math.round(sumCalidadPct * 10) / 10;
+            const finalSumTotalPct = Math.round((sumCondicionPct + sumCalidadPct) * 10) / 10;
+            const totalCombinedFruits = sumCondicionFruits + sumCalidadFruits;
+
+            const healthyFruits = Math.max(0, sample - totalDefectiveFruits);
+            const healthyPct = Math.round(((healthyFruits / sample) * 100) * 10) / 10;
+
+            const maxSumCond = cfg.maxSumCondicion;
+            const maxSumCal = cfg.maxSumCalidad;
+
+            const condStatus = finalSumCondPct > maxSumCond ? 'exceeded' : (finalSumCondPct > 0 && finalSumCondPct === maxSumCond ? 'limit' : 'ok');
+            const calStatus = finalSumCalPct > maxSumCal ? 'exceeded' : (finalSumCalPct > 0 && finalSumCalPct === maxSumCal ? 'limit' : 'ok');
+
+            if (condStatus === 'exceeded' && !rejectReason) rejectReason = `Sum. Condición > ${maxSumCond}%`;
+            if (calStatus === 'exceeded' && !rejectReason) rejectReason = `Sum. Calidad > ${maxSumCal}%`;
+
+            updateSummaryVisuals('condicion', finalSumCondPct, sumCondicionFruits, maxSumCond, condStatus);
+            updateSummaryVisuals('calidad', finalSumCalPct, sumCalidadFruits, maxSumCal, calStatus);
+
+            document.getElementById('total-healthy-pct').textContent = `${healthyPct.toFixed(1)}%`;
+            document.getElementById('total-healthy-fruits').textContent = `${healthyFruits}/${sample}`;
+
+            let totalXsurStatus = 'ok';
+            if (cfg.group === 'XSUR') {
+                const maxTotal = cfg.maxSumTotal;
+                totalXsurStatus = finalSumTotalPct > maxTotal
+                    ? 'exceeded'
+                    : (finalSumTotalPct > 0 && finalSumTotalPct === maxTotal ? 'limit' : 'ok');
+
+                if (totalXsurStatus === 'exceeded' && !rejectReason) {
+                    rejectReason = `Suma Total C+C > ${maxTotal}%`;
+                }
+                updateXsurTotalVisuals(finalSumTotalPct, totalCombinedFruits, maxTotal, totalXsurStatus);
+            }
+
+            let overallState = 'APROBADO';
+            if (hasGraveDefect || hasAnyIndividualExceeded || condStatus === 'exceeded' || calStatus === 'exceeded' || totalXsurStatus === 'exceeded') {
+                overallState = 'RECHAZADO';
+            } else if (hasAnyIndividualAtLimit || condStatus === 'limit' || calStatus === 'limit' || totalXsurStatus === 'limit') {
+                overallState = 'OBSERVADO';
+            }
+
+            updateOverallBadge(overallState, rejectReason);
+
+            return {
+                sumCondicionFruits,
+                finalSumCondPct,
+                sumCalidadFruits,
+                finalSumCalPct,
+                finalSumTotalPct: cfg.group === 'XSUR' ? finalSumTotalPct : null,
+                healthyFruits,
+                healthyPct,
+                overallState,
+                rejectReason
+            };
+        }
+
+        function updateParameterVisuals(id, pct, status) {
+            const row = document.getElementById(`row-${id}`);
+            if (!row) return;
+
+            const dot = document.getElementById(`dot-${id}`);
+            const pctPill = document.getElementById(`pct-pill-${id}`);
+            const alertTag = document.getElementById(`alert-tag-${id}`);
+            const limitTag = document.getElementById(`limit-tag-${id}`);
+
+            pctPill.textContent = `${pct.toFixed(1)}%`;
+            row.classList.remove('bg-rose-50/80', 'dark:bg-rose-950/30', 'bg-amber-50/70', 'dark:bg-amber-950/25');
+            alertTag.classList.add('hidden');
+            limitTag.classList.add('hidden');
+
+            if (status === 'exceeded') {
+                row.classList.add('bg-rose-50/80', 'dark:bg-rose-950/30');
+                dot.className = 'w-2 h-2 rounded-full bg-rose-600 shrink-0 animate-pulse';
+                pctPill.className = 'font-mono font-extrabold px-1.5 py-0.2 rounded bg-rose-600 text-white';
+                alertTag.classList.remove('hidden');
+            } else if (status === 'limit') {
+                row.classList.add('bg-amber-50/70', 'dark:bg-amber-950/25');
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
+                pctPill.className = 'font-mono font-extrabold px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700';
+                limitTag.classList.remove('hidden');
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+                pctPill.className = 'font-mono font-extrabold px-1.5 py-0.2 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60';
+            }
+        }
+
+        function updateSummaryVisuals(type, pct, fruits, max, status) {
+            const topBox = document.getElementById(`summary-${type}-box`);
+            const topPct = document.getElementById(`total-${type}-pct`);
+            const topFruits = document.getElementById(`total-${type}-fruits`);
+
+            topPct.textContent = `${pct.toFixed(1)}%`;
+            topFruits.textContent = `${fruits} fr`;
+
+            const footerBox = document.getElementById(`footer-${type}`);
+            const footerPct = document.getElementById(`footer-${type}-pct`);
+            const footerStatus = document.getElementById(`footer-${type}-status`);
+
+            footerPct.textContent = `${pct.toFixed(1)}%`;
+
+            if (status === 'exceeded') {
+                topBox.className = 'rounded-xl px-2.5 py-1.5 border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/60 flex flex-col justify-center';
+                topPct.className = 'font-mono text-sm sm:text-base font-extrabold text-rose-700 dark:text-rose-300 leading-none';
+
+                footerBox.className = 'px-4 py-3 bg-rose-100 dark:bg-rose-950/60 border-t border-rose-300 dark:border-rose-800 flex items-center justify-between';
+                footerPct.className = 'font-mono text-xl font-black text-rose-800 dark:text-rose-200';
+                footerStatus.className = 'text-[11px] font-bold text-rose-700 dark:text-rose-300';
+                footerStatus.textContent = `¡EXCEDE MÁXIMO (${max}%)!`;
+            } else if (status === 'limit') {
+                topBox.className = 'rounded-xl px-2.5 py-1.5 border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/50 flex flex-col justify-center';
+                topPct.className = 'font-mono text-sm sm:text-base font-extrabold text-amber-800 dark:text-amber-300 leading-none';
+
+                footerBox.className = 'px-4 py-3 bg-amber-100 dark:bg-amber-950/50 border-t border-amber-300 dark:border-amber-800 flex items-center justify-between';
+                footerPct.className = 'font-mono text-xl font-black text-amber-900 dark:text-amber-200';
+                footerStatus.className = 'text-[11px] font-bold text-amber-800 dark:text-amber-300';
+                footerStatus.textContent = `En el límite exacto (${max}%)`;
+            } else {
+                topBox.className = 'rounded-xl px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 flex flex-col justify-center';
+                topPct.className = 'font-mono text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-none';
+
+                footerBox.className = 'px-4 py-3 bg-emerald-50/80 dark:bg-emerald-950/40 border-t border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between';
+                footerPct.className = 'font-mono text-xl font-black text-slate-900 dark:text-white';
+                footerStatus.className = 'text-[11px] font-semibold text-emerald-700 dark:text-emerald-400';
+                footerStatus.textContent = 'Cumple tolerancia';
+            }
+        }
+
+        function updateXsurTotalVisuals(pct, fruits, max, status) {
+            const topBox = document.getElementById('summary-total-xsur-box');
+            const topPct = document.getElementById('total-xsur-pct');
+            const topFruits = document.getElementById('total-xsur-fruits');
+
+            const footerBox = document.getElementById('footer-total-xsur');
+            const footerPct = document.getElementById('footer-total-xsur-pct');
+            const footerStatus = document.getElementById('footer-total-xsur-status');
+
+            topPct.textContent = `${pct.toFixed(1)}%`;
+            topFruits.textContent = `${fruits} fr`;
+            footerPct.textContent = `${pct.toFixed(1)}%`;
+
+            if (status === 'exceeded') {
+                topBox.className = 'rounded-xl px-2 py-1.5 border-2 border-rose-600 bg-rose-100 dark:bg-rose-950/70 flex flex-col justify-center';
+                topPct.className = 'font-mono text-sm sm:text-base font-extrabold text-rose-800 dark:text-rose-200 leading-none';
+
+                footerBox.className = 'px-4 py-3 bg-rose-100 dark:bg-rose-950/60 border-t border-rose-400 dark:border-rose-800 flex items-center justify-between';
+                footerPct.className = 'font-mono text-xl font-black text-rose-900 dark:text-rose-200';
+                footerStatus.className = 'text-[11px] font-bold text-rose-800 dark:text-rose-300';
+                footerStatus.textContent = `¡EXCEDE SUMA TOTAL (${max}%)!`;
+            } else {
+                topBox.className = 'rounded-xl px-2 py-1.5 border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/60 flex flex-col justify-center';
+                topPct.className = 'font-mono text-sm sm:text-base font-extrabold text-indigo-950 dark:text-indigo-200 leading-none';
+
+                footerBox.className = 'px-4 py-3 bg-indigo-50 dark:bg-indigo-950/50 border-t border-indigo-200 dark:border-indigo-800 flex items-center justify-between';
+                footerPct.className = 'font-mono text-xl font-black text-indigo-950 dark:text-indigo-200';
+                footerStatus.className = 'text-[11px] font-semibold text-indigo-700 dark:text-indigo-300';
+                footerStatus.textContent = 'Dentro de tolerancia combinada';
+            }
+        }
+
+        function updateOverallBadge(overallState, reason = '') {
+            const box = document.getElementById('overall-status-box');
+            const label = box.querySelector('span:first-child');
+            const text = document.getElementById('overall-status-text');
+            const iconBox = document.getElementById('overall-status-icon');
+            const reasonEl = document.getElementById('overall-status-reason');
+            const healthyInline = document.getElementById('healthy-inline-info');
+
+            text.textContent = overallState;
+
+            if (overallState === 'RECHAZADO') {
+                box.className = 'rounded-xl px-2.5 py-1.5 border-2 border-rose-600 bg-rose-50 dark:bg-rose-950/70 flex items-center justify-between';
+                label.className = 'text-[9px] font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-400 block leading-none';
+                text.className = 'text-xs sm:text-sm font-black text-rose-800 dark:text-rose-300 tracking-tight block mt-0.5 truncate';
+                iconBox.className = 'text-rose-600 dark:text-rose-400 shrink-0';
+                iconBox.innerHTML = '<i data-lucide="x-octagon" class="w-4 h-4"></i>';
+
+                reasonEl.textContent = `⚠ ${reason}`;
+                reasonEl.classList.remove('hidden');
+                healthyInline.classList.add('hidden');
+            } else if (overallState === 'OBSERVADO') {
+                box.className = 'rounded-xl px-2.5 py-1.5 border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/60 flex items-center justify-between';
+                label.className = 'text-[9px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400 block leading-none';
+                text.className = 'text-xs sm:text-sm font-black text-amber-800 dark:text-amber-300 tracking-tight block mt-0.5 truncate';
+                iconBox.className = 'text-amber-600 dark:text-amber-400 shrink-0';
+                iconBox.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i>';
+
+                reasonEl.textContent = '⚠ Parámetro(s) en límite';
+                reasonEl.classList.remove('hidden');
+                healthyInline.classList.add('hidden');
+            } else {
+                box.className = 'rounded-xl px-2.5 py-1.5 border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-between';
+                label.className = 'text-[9px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block leading-none';
+                text.className = 'text-xs sm:text-sm font-black text-emerald-800 dark:text-emerald-300 tracking-tight block mt-0.5 truncate';
+                iconBox.className = 'text-emerald-600 dark:text-emerald-400 shrink-0';
+                iconBox.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i>';
+
+                reasonEl.classList.add('hidden');
+                healthyInline.classList.remove('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 8. COMPARADOR MULTI-ESTÁNDAR (4 RECIBIDORES)
+        // ==========================================
+        function openCompareModal() {
+            const activeCfg = STANDARDS_CONFIG[state.standard];
+            const sample = state.sampleSize;
+
+            // Agrupar conteos actuales por mapKey para traducir entre GP y XSUR
+            const countsByMapKey = {};
+            PARAMETERS.filter(p => p.group === activeCfg.group).forEach(p => {
+                const c = state.counts[p.id] || 0;
+                if (c > 0) {
+                    countsByMapKey[p.mapKey] = (countsByMapKey[p.mapKey] || 0) + c;
+                }
+            });
+
+            const resultsHtml = Object.keys(STANDARDS_CONFIG).map(stdKey => {
+                const cfg = STANDARDS_CONFIG[stdKey];
+                let sumCondPct = 0, sumCalPct = 0;
+                let hasExceeded = false, hasGrave = false, hasLimit = false;
+                let failReasons = [];
+
+                // Si pertenece al mismo grupo, usar conteos exactos; si no, mapear por mapKey
+                if (cfg.group === activeCfg.group) {
+                    PARAMETERS.filter(p => p.group === cfg.group).forEach(p => {
+                        const c = state.counts[p.id] || 0;
+                        const rawPct = (c / sample) * 100;
+                        const pct = Math.round(rawPct * 10) / 10;
+                        if (p.section === 'condicion') sumCondPct += rawPct;
+                        if (p.section === 'calidad') sumCalPct += rawPct;
+
+                        const isStrict = cfg.strictLess && p.section !== 'graves';
+                        const st = evaluateIndividualStatus(c, pct, p.tol[stdKey], isStrict);
+                        if (p.section === 'graves' && c > 0) { hasGrave = true; failReasons.push(p.name); }
+                        else if (st === 'exceeded') { hasExceeded = true; failReasons.push(`${p.name} (${pct}%)`); }
+                        else if (st === 'limit') hasLimit = true;
+                    });
+                } else {
+                    // Mapeo inteligente entre GP <-> XSUR
+                    const seenMapKeys = new Set();
+                    PARAMETERS.filter(p => p.group === cfg.group).forEach(p => {
+                        if (seenMapKeys.has(p.mapKey)) return;
+                        seenMapKeys.add(p.mapKey);
+
+                        const c = countsByMapKey[p.mapKey] || 0;
+                        const rawPct = (c / sample) * 100;
+                        const pct = Math.round(rawPct * 10) / 10;
+                        if (p.section === 'condicion') sumCondPct += rawPct;
+                        if (p.section === 'calidad') sumCalPct += rawPct;
+
+                        const isStrict = cfg.strictLess && p.section !== 'graves';
+                        const st = evaluateIndividualStatus(c, pct, p.tol[stdKey], isStrict);
+                        if (st === 'exceeded') { hasExceeded = true; failReasons.push(`${p.name} (${pct}%)`); }
+                        else if (st === 'limit') hasLimit = true;
+                    });
+                }
+
+                const fCond = Math.round(sumCondPct * 10) / 10;
+                const fCal = Math.round(sumCalPct * 10) / 10;
+                const fTot = Math.round((sumCondPct + sumCalPct) * 10) / 10;
+
+                if (fCond > cfg.maxSumCondicion) { hasExceeded = true; failReasons.push(`Sum. Cond ${fCond}% > ${cfg.maxSumCondicion}%`); }
+                if (fCal > cfg.maxSumCalidad) { hasExceeded = true; failReasons.push(`Sum. Cal ${fCal}% > ${cfg.maxSumCalidad}%`); }
+                if (cfg.maxSumTotal !== null && fTot > cfg.maxSumTotal) { hasExceeded = true; failReasons.push(`Total C+C ${fTot}% > ${cfg.maxSumTotal}%`); }
+
+                const verdict = (hasGrave || hasExceeded) ? 'RECHAZADO' : (hasLimit ? 'OBSERVADO' : 'APROBADO');
+                const badgeStyle = verdict === 'RECHAZADO'
+                    ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800'
+                    : (verdict === 'OBSERVADO'
+                        ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+                        : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800');
+
+                const isCurrent = stdKey === state.standard;
+                const switchBtn = (!isCurrent && cfg.group === activeCfg.group)
+                    ? `<button onclick="setStandard('${stdKey}'); closeCompareModal();" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white active:scale-95 transition">Aplicar</button>`
+                    : (isCurrent ? `<span class="text-[10px] font-bold text-slate-400">Actual</span>` : `<span class="text-[10px] text-slate-400">Simulado</span>`);
+
+                return `
+                    <div class="p-3 rounded-2xl border ${isCurrent ? 'border-indigo-400 dark:border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/20' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'}">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-sm text-slate-900 dark:text-white">${cfg.label}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-black border ${badgeStyle}">${verdict}</span>
+                            </div>
+                            ${switchBtn}
+                        </div>
+                        <div class="mt-2 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300 font-mono">
+                            <span>Cond: <strong>${fCond.toFixed(1)}%</strong>/${cfg.maxSumCondicion}%</span>
+                            <span>Cal: <strong>${fCal.toFixed(1)}%</strong>/${cfg.maxSumCalidad}%</span>
+                            ${cfg.maxSumTotal ? `<span>Tot: <strong>${fTot.toFixed(1)}%</strong>/${cfg.maxSumTotal}%</span>` : ''}
+                        </div>
+                        ${failReasons.length > 0 ? `<p class="mt-1.5 text-[11px] text-rose-600 dark:text-rose-400 font-semibold leading-snug">• ${failReasons.slice(0, 3).join(' • ')}</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('compare-results-list').innerHTML = resultsHtml;
+            const modal = document.getElementById('compare-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCompareModal() {
+            const modal = document.getElementById('compare-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // 9. MAPA VISUAL DE SALIDAS (1 - 30)
+        // ==========================================
+        function renderSalidasGrid() {
+            const grid = document.getElementById('salidas-grid');
+            if (!grid) return;
+
+            const selectedDate = document.getElementById('salidas-date-filter')?.value || getTodayDateKey();
+
+            // Obtener última evaluación por cada salida (1..30) filtrada por día
+            const latestBySalida = {};
+            state.history.forEach(item => {
+                const matchDate = selectedDate === 'ALL' || (item.dateKey || getTodayDateKey()) === selectedDate;
+                if (matchDate && item.salida && item.salida !== 'Sin salida' && !latestBySalida[item.salida]) {
+                    latestBySalida[item.salida] = item;
+                }
+            });
+
+            const sampledCount = Object.keys(latestBySalida).length;
+            document.getElementById('salidas-sampled-count').textContent = `${sampledCount} / 30 muestreadas`;
+
+            const currentSelected = document.getElementById('input-salida').value;
+            let html = '';
+
+            for (let i = 1; i <= 30; i++) {
+                const label = `Salida ${i}`;
+                const rec = latestBySalida[label];
+                const isSelected = currentSelected === label;
+
+                let cardStyle = 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300';
+                let dotColor = 'bg-slate-300 dark:bg-slate-600';
+                let subLabel = '—';
+
+                if (rec) {
+                    subLabel = rec.standardLabel.replace('XSUR ', 'XS ');
+                    if (rec.overallState === 'RECHAZADO') {
+                        cardStyle = 'bg-rose-50 dark:bg-rose-950/60 border-rose-400 dark:border-rose-700 text-rose-900 dark:text-rose-200';
+                        dotColor = 'bg-rose-600';
+                    } else if (rec.overallState === 'OBSERVADO') {
+                        cardStyle = 'bg-amber-50 dark:bg-amber-950/60 border-amber-400 dark:border-amber-700 text-amber-900 dark:text-amber-200';
+                        dotColor = 'bg-amber-500';
+                    } else {
+                        cardStyle = 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200';
+                        dotColor = 'bg-emerald-500';
+                    }
+                }
+
+                if (isSelected) {
+                    cardStyle += ' ring-2 ring-indigo-600 dark:ring-indigo-400';
+                }
+
+                html += `
+                    <button type="button" onclick="selectSalidaFromMap('${label}')"
+                        class="h-16 rounded-2xl border p-1.5 flex flex-col items-center justify-between active:scale-90 transition touch-btn ${cardStyle}">
+                        <div class="w-full flex justify-between items-center px-0.5">
+                            <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+                            ${isSelected ? '<span class="text-[8px] font-black uppercase text-indigo-600 dark:text-indigo-300">ACT</span>' : ''}
+                        </div>
+                        <span class="font-mono text-base font-black leading-none">${i}</span>
+                        <span class="text-[9px] font-bold opacity-80 truncate w-full text-center">${subLabel}</span>
+                    </button>
+                `;
+            }
+
+            grid.innerHTML = html;
+        }
+
+        function selectSalidaFromMap(salidaLabel) {
+            document.getElementById('input-salida').value = salidaLabel;
+            updateLotSummaryPill();
+            playFeedback('tap');
+            switchBottomTab('inspeccion');
+            showToast(`${salidaLabel} seleccionada para muestreo`, 'info');
+        }
+
+        // ==========================================
+        // 10. ANALÍTICA DEL TURNO & TOP DEFECTOS
+        // ==========================================
+        function renderTurnoAnalytics() {
+            const selectedDate = document.getElementById('turno-date-filter')?.value || getTodayDateKey();
+            const dayRecords = state.history.filter(item =>
+                selectedDate === 'ALL' || (item.dateKey || getTodayDateKey()) === selectedDate
+            );
+
+            const total = dayRecords.length;
+            document.getElementById('turno-total-samples').textContent = total;
+
+            if (total === 0) {
+                document.getElementById('turno-total-fruits').textContent = '0 frutos evaluados';
+                document.getElementById('turno-approval-rate').textContent = '0%';
+                document.getElementById('turno-status-breakdown').textContent = '0 Apr • 0 Obs • 0 Rech';
+                document.getElementById('turno-avg-cond').textContent = '0.0%';
+                document.getElementById('turno-avg-cal').textContent = '0.0%';
+                document.getElementById('turno-top-defects').innerHTML = '<p class="text-xs text-slate-400 py-4 text-center">Sin evaluaciones registradas en esta jornada.</p>';
+                return;
+            }
+
+            let totalFruits = 0, approved = 0, observed = 0, rejected = 0;
+            let sumCond = 0, sumCal = 0;
+            const defectTotals = {}; // { name: fruits }
+
+            dayRecords.forEach(item => {
+                totalFruits += item.sampleSize || 50;
+                if (item.overallState === 'APROBADO') approved++;
+                else if (item.overallState === 'OBSERVADO') observed++;
+                else if (item.overallState === 'RECHAZADO') rejected++;
+
+                sumCond += item.sumCondicionPct || 0;
+                sumCal += item.sumCalidadPct || 0;
+
+                Object.entries(item.details || {}).forEach(([paramId, d]) => {
+                    if (d.count > 0) {
+                        const paramObj = PARAMETERS.find(p => p.id === paramId);
+                        const label = paramObj ? paramObj.name : paramId;
+                        defectTotals[label] = (defectTotals[label] || 0) + d.count;
+                    }
+                });
+            });
+
+            const approvalRate = Math.round((approved / total) * 100);
+            document.getElementById('turno-total-fruits').textContent = `${totalFruits} frutos evaluados`;
+            document.getElementById('turno-approval-rate').textContent = `${approvalRate}%`;
+            document.getElementById('turno-status-breakdown').textContent = `${approved} Apr • ${observed} Obs • ${rejected} Rech`;
+            document.getElementById('turno-avg-cond').textContent = `${(sumCond / total).toFixed(1)}%`;
+            document.getElementById('turno-avg-cal').textContent = `${(sumCal / total).toFixed(1)}%`;
+
+            const sortedDefects = Object.entries(defectTotals)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+
+            if (sortedDefects.length === 0) {
+                document.getElementById('turno-top-defects').innerHTML = '<p class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold py-3 text-center">¡Sin defectos registrados en el turno!</p>';
+                return;
+            }
+
+            const maxFruits = sortedDefects[0][1];
+            document.getElementById('turno-top-defects').innerHTML = sortedDefects.map(([name, fruits], idx) => {
+                const barWidth = Math.max(8, Math.round((fruits / maxFruits) * 100));
+                const incidencePct = ((fruits / totalFruits) * 100).toFixed(1);
+                return `
+                    <div>
+                        <div class="flex justify-between items-center text-xs mb-1">
+                            <span class="font-bold text-slate-800 dark:text-slate-200 truncate pr-2">${idx + 1}. ${escapeHTML(name)}</span>
+                            <span class="font-mono font-extrabold text-rose-600 dark:text-rose-400 shrink-0">${fruits} fr (${incidencePct}%)</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div class="h-full rounded-full bg-gradient-to-r from-rose-600 to-amber-500" style="width: ${barWidth}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 11. WHATSAPP COPY & GUARDADO / HISTORIAL
+        // ==========================================
+        function buildWhatsAppText(data) {
+            const statusEmoji = data.overallState === 'APROBADO' ? '✅' : (data.overallState === 'OBSERVADO' ? '⚠️' : '🚨');
+            let lines = [
+                `🍒 *CONTROL CALIDAD CEREZAS*`,
+                `${statusEmoji} *VEREDICTO: ${data.overallState}* (${data.standardLabel})`,
+                `🕒 *Fecha/Hora:* ${data.formattedDate || formatDateTime24(new Date())}`,
+                `📍 *Salida:* ${data.salida} | *Muestra:* ${data.sampleSize} fr.`,
+                `📦 *Lote:* ${data.lote} | *Prod:* ${data.productor}`,
+                `🏷️ *Var:* ${data.variedad} | *Cal:* ${data.calibre}`,
+                `📊 *Condición:* ${data.sumCondicionPct.toFixed(1)}% (Máx ${data.maxCondicion}%)`,
+                `📊 *Calidad:* ${data.sumCalidadPct.toFixed(1)}% (Máx ${data.maxCalidad}%)`
+            ];
+
+            if (data.sumTotalPct !== null && data.sumTotalPct !== undefined) {
+                lines.push(`📈 *Total Cal+Cond:* ${data.sumTotalPct.toFixed(1)}% (Máx ${data.maxTotal}%)`);
+            }
+
+            if (data.activeDefectsList && data.activeDefectsList.length > 0) {
+                lines.push(`\n🔍 *Detalle Defectos:*`);
+                data.activeDefectsList.forEach(d => {
+                    lines.push(`${d.exceeded ? '❌' : '•'} ${d.name}: ${d.count} fr (${d.pct.toFixed(1)}% / Tol ${d.tolStr})`);
+                });
+            } else {
+                lines.push(`\n✨ *Sin defectos detectados (100% sana)*`);
+            }
+
+            if (data.observaciones) {
+                lines.push(`\n📝 *Obs:* ${data.observaciones}`);
+            }
+
+            return lines.join('\n');
+        }
+
+        function copyTextToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Reporte copiado listo para pegar en WhatsApp', 'success');
+            } catch (err) {
+                showToast('No se pudo copiar el reporte', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copyCurrentWhatsApp() {
+            const summary = recalculateAll();
+            const cfg = STANDARDS_CONFIG[state.standard];
+            const activeDefectsList = [];
+
+            PARAMETERS.filter(p => p.group === cfg.group).forEach(p => {
+                const count = state.counts[p.id] || 0;
+                if (count > 0) {
+                    const pct = Math.round(((count / state.sampleSize) * 100) * 10) / 10;
+                    const tol = p.tol[state.standard];
+                    const isStrict = cfg.strictLess && p.section !== 'graves';
+                    const exceeded = evaluateIndividualStatus(count, pct, tol, isStrict) === 'exceeded';
+                    activeDefectsList.push({
+                        name: p.name,
+                        count,
+                        pct,
+                        tolStr: isStrict ? `<${tol}%` : `${tol}%`,
+                        exceeded
+                    });
+                }
+            });
+
+            const selectedDateKey = document.getElementById('input-fecha')?.value || getTodayDateKey();
+            const text = buildWhatsAppText({
+                overallState: summary.overallState,
+                standardLabel: cfg.label,
+                formattedDate: formatDateTime24(new Date(), selectedDateKey),
+                salida: document.getElementById('input-salida').value || 'Sin salida',
+                sampleSize: state.sampleSize,
+                lote: document.getElementById('input-lote').value.trim() || 'S/N',
+                productor: document.getElementById('input-productor').value.trim() || 'S/N',
+                variedad: document.getElementById('input-variedad').value.trim() || 'S/N',
+                calibre: document.getElementById('input-calibre').value.trim() || '-',
+                sumCondicionPct: summary.finalSumCondPct,
+                maxCondicion: cfg.maxSumCondicion,
+                sumCalidadPct: summary.finalSumCalPct,
+                maxCalidad: cfg.maxSumCalidad,
+                sumTotalPct: summary.finalSumTotalPct,
+                maxTotal: cfg.maxSumTotal,
+                observaciones: document.getElementById('input-observaciones').value.trim(),
+                activeDefectsList
+            });
+
+            copyTextToClipboard(text);
+        }
+
+        function copySavedInspectionWhatsApp() {
+            if (!selectedInspectionForDetail) return;
+            const r = selectedInspectionForDetail;
+            const cfg = STANDARDS_CONFIG[r.standard] || STANDARDS_CONFIG.GREENTREE;
+            const activeDefectsList = [];
+
+            PARAMETERS.filter(p => p.group === cfg.group).forEach(p => {
+                const d = r.details[p.id];
+                if (d && d.count > 0) {
+                    const exceeded = d.tol === 0 ? d.count > 0 : (d.strictLess ? d.pct >= d.tol : d.pct > d.tol);
+                    activeDefectsList.push({
+                        name: p.name,
+                        count: d.count,
+                        pct: d.pct,
+                        tolStr: d.strictLess ? `<${d.tol}%` : `${d.tol}%`,
+                        exceeded
+                    });
+                }
+            });
+
+            const text = buildWhatsAppText({
+                overallState: r.overallState,
+                standardLabel: r.standardLabel || cfg.label,
+                formattedDate: r.formattedDate,
+                salida: r.salida || 'Sin salida',
+                sampleSize: r.sampleSize,
+                lote: r.lote,
+                productor: r.productor,
+                variedad: r.variedad,
+                calibre: r.calibre || '-',
+                sumCondicionPct: r.sumCondicionPct,
+                maxCondicion: r.maxCondicion,
+                sumCalidadPct: r.sumCalidadPct,
+                maxCalidad: r.maxCalidad,
+                sumTotalPct: r.sumTotalPct,
+                maxTotal: r.maxTotal,
+                observaciones: r.observaciones || '',
+                activeDefectsList
+            });
+
+            copyTextToClipboard(text);
+        }
+
+        function copySavedInspectionWhatsApp() {
+            if (!selectedInspectionForDetail) return;
+            const r = selectedInspectionForDetail;
+            const cfg = STANDARDS_CONFIG[r.standard] || STANDARDS_CONFIG.GREENTREE;
+            const activeDefectsList = [];
+
+            PARAMETERS.filter(p => p.group === cfg.group).forEach(p => {
+                const d = r.details[p.id];
+                if (d && d.count > 0) {
+                    const exceeded = d.tol === 0 ? d.count > 0 : (d.strictLess ? d.pct >= d.tol : d.pct > d.tol);
+                    activeDefectsList.push({
+                        name: p.name,
+                        count: d.count,
+                        pct: d.pct,
+                        tolStr: d.strictLess ? `<${d.tol}%` : `${d.tol}%`,
+                        exceeded
+                    });
+                }
+            });
+
+            const selectedDateKey = document.getElementById('input-fecha')?.value || getTodayDateKey();
+            const text = buildWhatsAppText({
+                overallState: summary.overallState,
+                standardLabel: cfg.label,
+                formattedDate: formatDateTime24(new Date(), selectedDateKey),
+                salida: document.getElementById('input-salida').value || 'Sin salida',
+                sampleSize: state.sampleSize,
+                lote: document.getElementById('input-lote').value.trim() || 'S/N',
+                productor: document.getElementById('input-productor').value.trim() || 'S/N',
+                variedad: document.getElementById('input-variedad').value.trim() || 'S/N',
+                calibre: document.getElementById('input-calibre').value.trim() || '-',
+                sumCondicionPct: summary.finalSumCondPct,
+                maxCondicion: cfg.maxSumCondicion,
+                sumCalidadPct: summary.finalSumCalPct,
+                maxCalidad: cfg.maxSumCalidad,
+                sumTotalPct: summary.finalSumTotalPct,
+                maxTotal: cfg.maxSumTotal,
+                observaciones: document.getElementById('input-observaciones').value.trim(),
+                activeDefectsList
+            });
+
+            copyTextToClipboard(text);
+        }
+
+        function confirmReset() {
+            const isEditing = state.editingId !== null;
+            openConfirmModal(
+                isEditing ? 'Reiniciar Contadores en Edición' : 'Limpiar Contadores a 0',
+                isEditing
+                    ? 'Los defectos de esta muestra en edición volverán a 0. Podrás luego presionar "Actualizar Muestra" o "Cancelar".'
+                    : 'Todos los defectos de la muestra actual volverán a 0. Tu historial guardado permanecerá intacto.',
+                () => {
+                    PARAMETERS.forEach(p => {
+                        state.counts[p.id] = 0;
+                        const inputEl = document.getElementById(`input-${p.id}`);
+                        if (inputEl) inputEl.value = 0;
+                    });
+                    if (state.onlyActiveFilter) toggleOnlyActiveFilter();
+                    recalculateAll();
+                    applyDefectFilters();
+                    playFeedback('tap');
+                    showToast('Contadores reiniciados a 0', 'info');
+                }
+            );
+        }
+
+        function updateEditingUI() {
+            const banner = document.getElementById('editing-mode-banner');
+            const labelEl = document.getElementById('editing-mode-label');
+            const saveBtn = document.getElementById('btn-save-sample');
+            const saveText = document.getElementById('btn-save-text');
+            const saveIcon = document.getElementById('btn-save-icon');
+
+            if (state.editingId !== null) {
+                const target = state.history.find(item => String(item.id) === String(state.editingId));
+                banner.classList.remove('hidden');
+                labelEl.textContent = target
+                    ? `${target.salida || 'Sin salida'} • Lote ${target.lote} (${target.standardLabel || target.standard})`
+                    : `ID #${state.editingId}`;
+
+                saveBtn.className = 'w-full h-14 px-6 rounded-2xl font-extrabold text-base text-white bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 active:scale-[0.98] transition shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2.5 touch-btn';
+                saveText.textContent = 'Actualizar Muestra';
+                saveIcon.setAttribute('data-lucide', 'save');
+            } else {
+                banner.classList.add('hidden');
+                saveBtn.className = 'w-full h-14 px-6 rounded-2xl font-extrabold text-base text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] transition shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2.5 touch-btn';
+                saveText.textContent = 'Guardar Evaluación de Muestra';
+                saveIcon.setAttribute('data-lucide', 'check-circle');
+            }
+            lucide.createIcons();
+        }
+
+        function resetFormToNewSample() {
+            state.editingId = null;
+            PARAMETERS.forEach(p => {
+                state.counts[p.id] = 0;
+                const inputEl = document.getElementById(`input-${p.id}`);
+                if (inputEl) inputEl.value = 0;
+            });
+            if (state.onlyActiveFilter) toggleOnlyActiveFilter();
+            updateEditingUI();
+            recalculateAll();
+            applyDefectFilters();
+        }
+
+        function cancelEditMode() {
+            resetFormToNewSample();
+            playFeedback('tap');
+            showToast('Edición cancelada. Listo para nueva muestra', 'info');
+        }
+
+        function saveOrUpdateSample() {
+            if (state.isSaving) return;
+            state.isSaving = true;
+
+            try {
+                const summary = recalculateAll();
+                const cfg = STANDARDS_CONFIG[state.standard];
+                const dateKey = document.getElementById('input-fecha')?.value || getTodayDateKey();
+                const salida = document.getElementById('input-salida').value || 'Sin salida';
+                const productor = document.getElementById('input-productor').value.trim() || 'Sin especificar';
+                const variedad = document.getElementById('input-variedad').value.trim() || 'Sin especificar';
+                const calibre = document.getElementById('input-calibre').value.trim() || '-';
+                const sameDayCount = state.history.filter(h => (h.dateKey || getTodayDateKey()) === dateKey).length;
+                const lote = document.getElementById('input-lote').value.trim() || `Muestra-${sameDayCount + 1}`;
+                const inspector = document.getElementById('input-inspector').value.trim() || '';
+                const observaciones = document.getElementById('input-observaciones').value.trim() || '';
+
+                const details = {};
+                PARAMETERS.filter(p => p.group === cfg.group).forEach(p => {
+                    const count = state.counts[p.id] || 0;
+                    const pct = Math.round(((count / state.sampleSize) * 100) * 10) / 10;
+                    const isStrict = cfg.strictLess && p.section !== 'graves';
+                    details[p.id] = {
+                        count,
+                        pct,
+                        tol: p.tol[state.standard],
+                        strictLess: isStrict
+                    };
+                });
+
+                if (state.editingId !== null) {
+                    const targetId = String(state.editingId);
+                    const idx = state.history.findIndex(item => String(item.id) === targetId);
+
+                    if (idx === -1) {
+                        showToast('No se encontró la muestra original para actualizar. Se canceló para evitar duplicados.', 'error');
+                        return;
+                    }
+
+                    const original = state.history[idx];
+                    const origDate = original.timestamp ? new Date(original.timestamp) : new Date();
+                    const updatedFormattedDate = formatDateTime24(origDate, dateKey);
+
+                    state.history[idx] = {
+                        ...original,
+                        id: String(original.id),
+                        dateKey,
+                        time24: original.time24 || formatTime24(origDate),
+                        timestamp: original.timestamp,
+                        formattedDate: updatedFormattedDate,
+                        standard: state.standard,
+                        standardLabel: cfg.label,
+                        group: cfg.group,
+                        sampleSize: state.sampleSize,
+                        salida,
+                        productor,
+                        variedad,
+                        calibre,
+                        lote,
+                        inspector,
+                        observaciones,
+                        sumCondicionPct: summary.finalSumCondPct,
+                        sumCondicionFruits: summary.sumCondicionFruits,
+                        maxCondicion: cfg.maxSumCondicion,
+                        sumCalidadPct: summary.finalSumCalPct,
+                        sumCalidadFruits: summary.sumCalidadFruits,
+                        maxCalidad: cfg.maxSumCalidad,
+                        sumTotalPct: summary.finalSumTotalPct,
+                        maxTotal: cfg.maxSumTotal,
+                        healthyFruits: summary.healthyFruits,
+                        healthyPct: summary.healthyPct,
+                        overallState: summary.overallState,
+                        details
+                    };
+
+                    saveHistoryToStorage();
+                    refreshDateFilters();
+                    resetFormToNewSample();
+                    renderHistoryTable();
+                    renderSalidasGrid();
+                    renderTurnoAnalytics();
+                    playFeedback('tap');
+                    showToast('Muestra actualizada correctamente', 'success');
+                    switchBottomTab('historial');
+                    return;
+                }
+
+                // Modo creación de nueva muestra
+                const now = new Date();
+                const uniqueId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+                const time24 = formatTime24(now);
+                const record = {
+                    id: uniqueId,
+                    dateKey,
+                    time24,
+                    timestamp: now.toISOString(),
+                    formattedDate: formatDateTime24(now, dateKey),
+                    standard: state.standard,
+                    standardLabel: cfg.label,
+                    group: cfg.group,
+                    sampleSize: state.sampleSize,
+                    salida,
+                    productor,
+                    variedad,
+                    calibre,
+                    lote,
+                    inspector,
+                    observaciones,
+                    sumCondicionPct: summary.finalSumCondPct,
+                    sumCondicionFruits: summary.sumCondicionFruits,
+                    maxCondicion: cfg.maxSumCondicion,
+                    sumCalidadPct: summary.finalSumCalPct,
+                    sumCalidadFruits: summary.sumCalidadFruits,
+                    maxCalidad: cfg.maxSumCalidad,
+                    sumTotalPct: summary.finalSumTotalPct,
+                    maxTotal: cfg.maxSumTotal,
+                    healthyFruits: summary.healthyFruits,
+                    healthyPct: summary.healthyPct,
+                    overallState: summary.overallState,
+                    details
+                };
+
+                state.history.unshift(record);
+                saveHistoryToStorage();
+                refreshDateFilters();
+                renderHistoryTable();
+                renderSalidasGrid();
+                renderTurnoAnalytics();
+                playFeedback('tap');
+                showToast(`Guardado (${time24} hrs): ${salida} • ${lote}`, 'success');
+            } finally {
+                setTimeout(() => {
+                    state.isSaving = false;
+                }, 350);
+            }
+        }
+
+        function loadHistoryFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('cherry_qc_inspections_4std_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        let needsMigration = false;
+                        const seenIds = new Set();
+                        state.history = parsed.map((item, idx) => {
+                            let cleanId = item.id !== undefined && item.id !== null && String(item.id).trim() !== ''
+                                ? String(item.id)
+                                : `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`;
+
+                            if (seenIds.has(cleanId)) {
+                                cleanId = `${cleanId}-${idx}`;
+                                needsMigration = true;
+                            }
+                            if (String(item.id) !== cleanId) needsMigration = true;
+                            seenIds.add(cleanId);
+
+                            // Migrar fecha diaria (dateKey) y formato 24 hrs
+                            const parsedDate = item.timestamp ? new Date(item.timestamp) : new Date();
+                            const validDate = isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
+                            const inferredDateKey = item.dateKey || `${validDate.getFullYear()}-${String(validDate.getMonth() + 1).padStart(2, '0')}-${String(validDate.getDate()).padStart(2, '0')}`;
+                            const inferredTime24 = item.time24 || formatTime24(validDate);
+                            const inferredFormatted = formatDateTime24(validDate, inferredDateKey);
+
+                            if (!item.dateKey || !item.time24 || item.formattedDate !== inferredFormatted) {
+                                needsMigration = true;
+                            }
+
+                            return {
+                                ...item,
+                                id: cleanId,
+                                dateKey: inferredDateKey,
+                                time24: inferredTime24,
+                                formattedDate: inferredFormatted
+                            };
+                        });
+                        if (needsMigration) saveHistoryToStorage();
+                    }
+                }
+            } catch (e) {
+                state.history = [];
+            }
+        }
+
+        function saveHistoryToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
+            } catch (e) {
+                showToast('Error al guardar en memoria local', 'error');
+            }
+        }
+
+        function getFilteredHistory() {
+            const filterDate = document.getElementById('filter-date')?.value || 'ALL';
+            const filterSalida = document.getElementById('filter-salida')?.value || 'ALL';
+            const filterStandard = document.getElementById('filter-standard')?.value || 'ALL';
+            return state.history.filter(item => {
+                const matchDate = filterDate === 'ALL' || (item.dateKey || getTodayDateKey()) === filterDate;
+                const matchSalida = filterSalida === 'ALL' || (item.salida || 'Sin salida') === filterSalida;
+                const matchStandard = filterStandard === 'ALL' || item.standard === filterStandard;
+                return matchDate && matchSalida && matchStandard;
+            });
+        }
+
+        function renderHistoryTable() {
+            const container = document.getElementById('history-cards-list');
+            const emptyState = document.getElementById('history-empty-state');
+            const countBadge = document.getElementById('history-count');
+            const clearBtn = document.getElementById('btn-clear-history');
+            const navDot = document.getElementById('nav-history-dot');
+
+            const filtered = getFilteredHistory();
+            countBadge.textContent = filtered.length === state.history.length
+                ? state.history.length
+                : `${filtered.length} de ${state.history.length}`;
+
+            if (state.history.length > 0) navDot.classList.remove('hidden');
+            else navDot.classList.add('hidden');
+
+            if (state.history.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                clearBtn.classList.add('hidden');
+                clearBtn.classList.remove('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            clearBtn.classList.remove('hidden');
+            clearBtn.classList.add('flex');
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-500 border border-slate-200 dark:border-slate-800">No hay muestras con los filtros seleccionados.</div>`;
+                return;
+            }
+
+            // Agrupar las muestras por día (dateKey) manteniendo orden cronológico descendente
+            const groupsByDay = new Map();
+            filtered.forEach(item => {
+                const dk = item.dateKey || getTodayDateKey();
+                if (!groupsByDay.has(dk)) groupsByDay.set(dk, []);
+                groupsByDay.get(dk).push(item);
+            });
+
+            const sortedDayKeys = Array.from(groupsByDay.keys()).sort((a, b) => b.localeCompare(a));
+
+            container.innerHTML = sortedDayKeys.map(dk => {
+                const dayItems = groupsByDay.get(dk);
+                const dayApproved = dayItems.filter(x => x.overallState === 'APROBADO').length;
+                const dayRejected = dayItems.filter(x => x.overallState === 'RECHAZADO').length;
+
+                const dayHeaderHtml = `
+                    <div class="flex items-center justify-between px-1 pt-2 pb-1">
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-rose-600 dark:text-rose-400"></i>
+                            <span class="text-xs font-extrabold text-slate-800 dark:text-slate-200">${formatDateKeyLabel(dk)}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[10px] font-bold">
+                            <span class="px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${dayItems.length} muestras</span>
+                            ${dayApproved > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">${dayApproved} Apr</span>` : ''}
+                            ${dayRejected > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">${dayRejected} Rech</span>` : ''}
+                        </div>
+                    </div>
+                `;
+
+                const cardsHtml = dayItems.map(item => {
+                    let statusBadge = 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+                    if (item.overallState === 'RECHAZADO') statusBadge = 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+                    if (item.overallState === 'OBSERVADO') statusBadge = 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+
+                    const condOver = item.sumCondicionPct > item.maxCondicion;
+                    const calOver = item.sumCalidadPct > item.maxCalidad;
+                    const timeDisplay = item.time24 || (item.formattedDate ? item.formattedDate.split(' ').pop() : '');
+
+                    return `
+                        <div onclick="viewInspectionDetail('${item.id}')" class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm active:scale-[0.99] transition cursor-pointer">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">${escapeHTML(item.salida || 'Sin salida')}</span>
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${escapeHTML(item.standardLabel || item.standard)}</span>
+                                        <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono font-bold">${escapeHTML(timeDisplay)} hrs</span>
+                                    </div>
+                                    <h3 class="font-extrabold text-sm text-slate-900 dark:text-white mt-1 truncate">${escapeHTML(item.lote)} • <span class="font-semibold text-slate-600 dark:text-slate-300">${escapeHTML(item.productor)}</span></h3>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHTML(item.variedad)} • Cal. <strong class="text-slate-700 dark:text-slate-200">${escapeHTML(item.calibre || '-')}</strong> • ${item.sampleSize} fr.</p>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-black border shrink-0 ${statusBadge}">${item.overallState}</span>
+                            </div>
+
+                            <div class="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                                <div class="flex items-center gap-3 font-mono">
+                                    <span class="${condOver ? 'text-rose-600 dark:text-rose-400 font-extrabold' : 'text-slate-700 dark:text-slate-300'}">Cond: <strong>${item.sumCondicionPct.toFixed(1)}%</strong>/${item.maxCondicion}%</span>
+                                    <span class="${calOver ? 'text-rose-600 dark:text-rose-400 font-extrabold' : 'text-slate-700 dark:text-slate-300'}">Cal: <strong>${item.sumCalidadPct.toFixed(1)}%</strong>/${item.maxCalidad}%</span>
+                                    ${item.sumTotalPct !== null ? `<span class="text-indigo-600 dark:text-indigo-400">Tot: <strong>${item.sumTotalPct.toFixed(1)}%</strong></span>` : ''}
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="event.stopPropagation(); startEditingSample('${escapeHTML(String(item.id))}')" class="px-2.5 py-1.5 text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 rounded-lg font-bold text-[11px] flex items-center gap-1 active:scale-95 transition" aria-label="Editar">
+                                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                        <span>Editar</span>
+                                    </button>
+                                    <button type="button" onclick="event.stopPropagation(); deleteInspection('${escapeHTML(String(item.id))}')" class="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg" aria-label="Eliminar">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `<div class="space-y-2">${dayHeaderHtml}${cardsHtml}</div>`;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function deleteInspection(id) {
+            const targetId = String(id);
+            openConfirmModal(
+                'Eliminar Evaluación',
+                '¿Desea eliminar permanentemente esta muestra del historial?',
+                () => {
+                    state.history = state.history.filter(item => String(item.id) !== targetId);
+                    if (state.editingId !== null && String(state.editingId) === targetId) {
+                        resetFormToNewSample();
+                    }
+                    saveHistoryToStorage();
+                    refreshDateFilters();
+                    renderHistoryTable();
+                    renderSalidasGrid();
+                    renderTurnoAnalytics();
+                    showToast('Muestra eliminada', 'info');
+                }
+            );
+        }
+
+        function confirmClearHistory() {
+            openConfirmModal(
+                'Vaciar Todo el Historial',
+                'Se borrarán todas las evaluaciones guardadas en tu iPhone. Exporta a Excel/CSV antes si deseas respaldar.',
+                () => {
+                    state.history = [];
+                    if (state.editingId !== null) resetFormToNewSample();
+                    saveHistoryToStorage();
+                    refreshDateFilters();
+                    renderHistoryTable();
+                    renderSalidasGrid();
+                    renderTurnoAnalytics();
+                    showToast('Historial vaciado', 'info');
+                }
+            );
+        }
+
+        // ==========================================
+        // 12. MODAL DE DETALLE Y EDICIÓN
+        // ==========================================
+        function viewInspectionDetail(id) {
+            const record = state.history.find(r => String(r.id) === String(id));
+            if (!record) return;
+            selectedInspectionForDetail = record;
+
+            const cfg = STANDARDS_CONFIG[record.standard] || STANDARDS_CONFIG.GREENTREE;
+            const badge = document.getElementById('detail-badge');
+            badge.textContent = `${record.overallState} • ${record.standardLabel} • ${record.salida || 'Sin salida'}`;
+            badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider mb-1 ' +
+                (record.overallState === 'RECHAZADO' ? 'bg-rose-100 text-rose-800' :
+                 record.overallState === 'OBSERVADO' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
+
+            document.getElementById('detail-title').textContent = `Lote: ${record.lote} (${record.variedad})`;
+
+            const renderSectionList = (secKey, title, sumPct, maxPct) => {
+                const items = PARAMETERS.filter(p => p.group === cfg.group && p.section === secKey);
+                if (items.length === 0) return '';
+
+                const rowsHtml = items.map(p => {
+                    const d = record.details[p.id] || { count: 0, pct: 0, tol: p.tol[record.standard], strictLess: cfg.strictLess && secKey !== 'graves' };
+                    const isOver = d.tol === 0 ? d.count > 0 : (d.strictLess ? d.pct >= d.tol : d.pct > d.tol);
+                    const tolStr = d.strictLess ? `<${d.tol}%` : `${d.tol}%`;
+
+                    return `
+                        <div class="flex justify-between items-center py-1.5 px-2.5 rounded-lg ${isOver ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 font-bold' : (d.count > 0 ? 'bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200' : 'text-slate-400 dark:text-slate-500')}">
+                            <span class="text-xs truncate pr-2">${p.name}</span>
+                            <div class="text-xs text-right font-mono shrink-0">
+                                <span>${d.count}fr</span>
+                                <span class="mx-1 font-bold">${d.pct.toFixed(1)}%</span>
+                                <span class="text-[10px] opacity-75">(${tolStr})</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                const sumHeader = sumPct !== null
+                    ? `<span class="text-xs font-mono font-extrabold ${sumPct > maxPct ? 'text-rose-600' : 'text-emerald-600'}">${sumPct.toFixed(1)}% / ${maxPct}%</span>`
+                    : '';
+
+                return `
+                    <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                        <div class="bg-slate-100 dark:bg-slate-800 px-3 py-2 flex justify-between items-center">
+                            <span class="font-bold text-[11px] uppercase text-slate-700 dark:text-slate-200">${title}</span>
+                            ${sumHeader}
+                        </div>
+                        <div class="p-1.5 space-y-1">${rowsHtml}</div>
+                    </div>
+                `;
+            };
+
+            const obsHtml = record.observaciones
+                ? `<div class="bg-amber-50/70 dark:bg-amber-950/40 p-2.5 rounded-xl border border-amber-200 dark:border-amber-800 text-xs text-slate-700 dark:text-slate-300"><strong>Obs:</strong> ${escapeHTML(record.observaciones)}</div>`
+                : '';
+
+            document.getElementById('detail-content').innerHTML = `
+                <div class="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
+                    <div><span class="text-slate-400 block text-[10px]">Productor:</span><strong class="text-slate-800 dark:text-white">${escapeHTML(record.productor)}</strong></div>
+                    <div><span class="text-slate-400 block text-[10px]">Calibre / Muestra:</span><strong class="text-slate-800 dark:text-white">${escapeHTML(record.calibre || '-')} • ${record.sampleSize} fr.</strong></div>
+                    <div><span class="text-slate-400 block text-[10px]">Fecha:</span><strong class="text-slate-800 dark:text-white">${record.formattedDate}</strong></div>
+                    <div><span class="text-slate-400 block text-[10px]">Inspector:</span><strong class="text-slate-800 dark:text-white">${escapeHTML(record.inspector || '-')}</strong></div>
+                </div>
+                ${obsHtml}
+                ${renderSectionList('condicion', cfg.titles.condicion, record.sumCondicionPct, record.maxCondicion)}
+                ${renderSectionList('calidad', cfg.titles.calidad, record.sumCalidadPct, record.maxCalidad)}
+                ${renderSectionList('otros', cfg.titles.otros, null, null)}
+                ${renderSectionList('graves', '4. DEFECTOS GRAVES (0%)', null, null)}
+            `;
+
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            selectedInspectionForDetail = null;
+        }
+
+        function startEditingSample(id) {
+            const targetId = String(id);
+            const r = state.history.find(item => String(item.id) === targetId);
+            if (!r) {
+                showToast('No se pudo cargar la muestra para editar', 'error');
+                return;
+            }
+
+            state.editingId = targetId;
+
+            PARAMETERS.forEach(p => state.counts[p.id] = 0);
+            PARAMETERS.forEach(p => {
+                if (r.details && r.details[p.id]) {
+                    state.counts[p.id] = r.details[p.id].count || 0;
+                }
+            });
+
+            setStandard(r.standard);
+            setSampleSize(r.sampleSize);
+
+            document.getElementById('input-salida').value = (r.salida && r.salida !== 'Sin salida') ? r.salida : '';
+            document.getElementById('input-fecha').value = r.dateKey || getTodayDateKey();
+            document.getElementById('input-productor').value = r.productor === 'Sin especificar' ? '' : r.productor;
+            document.getElementById('input-variedad').value = r.variedad === 'Sin especificar' ? '' : r.variedad;
+
+            const savedCal = (!r.calibre || r.calibre === '-') ? '' : r.calibre;
+            document.getElementById('input-calibre').value = savedCal;
+            document.querySelectorAll('#calibre-pills .cal-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-cal') === savedCal;
+                btn.className = isSelected
+                    ? 'cal-btn h-10 rounded-xl text-xs font-black border-2 border-rose-600 bg-rose-600 text-white shadow-sm active:scale-95 transition touch-btn'
+                    : 'cal-btn h-10 rounded-xl text-xs font-extrabold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition touch-btn';
+            });
+
+            document.getElementById('input-lote').value = r.lote;
+            document.getElementById('input-inspector').value = r.inspector || '';
+            document.getElementById('input-observaciones').value = r.observaciones || '';
+
+            updateLotSummaryPill();
+            updateEditingUI();
+            recalculateAll();
+            applyDefectFilters();
+            closeDetailModal();
+            switchBottomTab('inspeccion');
+            playFeedback('tap');
+            showToast(`Editando ${r.salida || 'muestra'} • Lote ${r.lote}`, 'info');
+        }
+
+        // ==========================================
+        // 13. EXPORTACIÓN CSV / EXCEL
+        // ==========================================
+        function exportToCSV() {
+            const dataToExport = getFilteredHistory();
+            if (dataToExport.length === 0) {
+                showToast('No hay muestras para exportar', 'warning');
+                return;
+            }
+
+            const baseHeaders = [
+                'Fecha (Dia)', 'Hora (24h)', 'Fecha y Hora (24h)', 'Recibidor', 'Salida', 'Productor', 'Variedad',
+                'Calibre', 'Lote', 'Inspector', 'Observaciones', 'Muestra (fr)',
+                'Veredicto', 'Sum Condicion (%)', 'Max Condicion (%)',
+                'Sum Calidad (%)', 'Max Calidad (%)', 'Total C+C Xsur (%)', 'Max Total Xsur (%)'
+            ];
+
+            const paramHeaders = [];
+            PARAMETERS.forEach(p => {
+                const prefix = p.group === 'XSUR' ? '[XSUR] ' : '[GP] ';
+                paramHeaders.push(`${prefix}${p.name} (Frutos)`);
+                paramHeaders.push(`${prefix}${p.name} (%)`);
+            });
+
+            const rows = dataToExport.map(item => {
+                const dayStr = item.dateKey || getTodayDateKey();
+                const timeStr = item.time24 || (item.formattedDate ? item.formattedDate.split(' ').pop() : '');
+                const baseRow = [
+                    dayStr, timeStr, item.formattedDate, item.standardLabel || item.standard, item.salida || 'Sin salida',
+                    item.productor, item.variedad, item.calibre || '-', item.lote,
+                    item.inspector || '', item.observaciones || '', item.sampleSize,
+                    item.overallState, item.sumCondicionPct.toFixed(1), item.maxCondicion,
+                    item.sumCalidadPct.toFixed(1), item.maxCalidad,
+                    item.sumTotalPct !== null ? item.sumTotalPct.toFixed(1) : 'N/A',
+                    item.maxTotal !== null ? item.maxTotal : 'N/A'
+                ];
+
+                const paramRow = [];
+                PARAMETERS.forEach(p => {
+                    const d = item.details[p.id];
+                    if (d) {
+                        paramRow.push(d.count);
+                        paramRow.push(d.pct.toFixed(1));
+                    } else {
+                        paramRow.push('');
+                        paramRow.push('');
+                    }
+                });
+
+                return [...baseRow, ...paramRow].map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(';');
+            });
+
+            const csvContent = '\uFEFF' + [[...baseHeaders, ...paramHeaders].map(h => `"${h}"`).join(';'), ...rows].join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Control_Calidad_Cerezas_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Archivo Excel / CSV descargado', 'success');
+        }
+
+        // ==========================================
+        // 14. UTILIDADES UI
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-800 text-white border-emerald-600',
+                error: 'bg-rose-800 text-white border-rose-600',
+                warning: 'bg-amber-700 text-white border-amber-500',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            const icons = { success: 'check-circle', error: 'alert-octagon', warning: 'alert-triangle', info: 'info' };
+
+            toast.className = `pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 rounded-2xl shadow-xl border text-xs font-bold transform transition-all duration-200 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span class="truncate">${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 220);
+            }, 2600);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            cancelBtn.onclick = cleanup;
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
